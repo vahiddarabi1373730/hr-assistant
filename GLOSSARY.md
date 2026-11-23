@@ -19,6 +19,28 @@ due date and completion flag; distinct from the hiring pipeline's Stage.
 
 ## Language
 
+### Employee operations
+
+**Department**: An organisation-owned catalogue entry for an Employee's unit.
+Employee forms select existing entries loaded from the server; names are scoped
+to their Org and cannot reference another organisation's catalogue.
+Admins manage the catalogue. Renaming a Department updates Employee references;
+deletion requires the unit to have no Employees.
+
+**Employee**: An org-owned personnel record (name, department and job title),
+independent of Candidate and login User. Does not require an application account.
+
+**Employment Workflow**: One onboarding or offboarding checklist for an Employee,
+with a target date and Active → Completed/Cancelled lifecycle. Only one active
+workflow per Employee; no automatic change to hiring Applications or IT accounts.
+
+**Employment Task**: A workflow checklist item with an optional responsible org
+member, deadline and recorded completion. Separate from Event Task and Stage.
+
+**Employee Request**: A member's service request visible to its requester,
+current assignee and Admins, with explicit review/approval/completion and an
+append-only conversation/history. It is not a hiring Application.
+
 ### Core entities
 
 **Candidate**:

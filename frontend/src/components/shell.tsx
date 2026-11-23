@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
-import { ArrowLeft, BriefcaseBusiness, CalendarDays, ChevronLeft, Columns3, FileText, Inbox, Leaf, LogOut, Menu, Sparkles, Users, type LucideIcon } from "lucide-react"
+import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, ChevronLeft, ClipboardList, Columns3, FileText, Inbox, Leaf, LogOut, Menu, MessagesSquare, Sparkles, Users, type LucideIcon } from "lucide-react"
 import { useAuth } from "@/auth"
 import { NotificationBell } from "@/components/notification-bell"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -27,6 +27,9 @@ const navigation: { path: string; title: string; icon: LucideIcon; adminOnly?: b
   { path: "/resumes", title: "رزومه‌های دریافت‌شده", icon: FileText },
   { path: "/review", title: "صف بازبینی", icon: Inbox },
   { path: "/events", title: "رویدادهای سازمانی", icon: CalendarDays },
+  { path: "/people/workflows", title: "ورود و خروج کارکنان", icon: ClipboardList },
+  { path: "/people/requests", title: "درخواست‌های کارکنان", icon: MessagesSquare },
+  { path: "/people/departments", title: "واحدهای سازمانی", icon: Building2, adminOnly: true },
   { path: "/settings/users", title: "کاربران و دسترسی‌ها", icon: Users, adminOnly: true },
 ]
 

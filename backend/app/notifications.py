@@ -81,6 +81,14 @@ async def inbox(ctx: TenantContextDep, session: SessionDep) -> dict:
                 href = f"/events/{UUID(item.dedupe_key.split(':')[1])}"
             except (ValueError, IndexError):
                 pass
+        elif item.kind in {"people_task_assigned", "people_task_overdue", "people_request_updated"}:
+            try:
+                reference, identifier = item.dedupe_key.split(":")[:2]
+                if reference in {"workflow", "request"}:
+                    section = "workflows" if reference == "workflow" else "requests"
+                    href = f"/people/{section}/{UUID(identifier)}"
+            except (ValueError, IndexError):
+                pass
         items.append(
             {
                 "id": item.id,

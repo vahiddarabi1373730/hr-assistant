@@ -183,6 +183,9 @@ async def create_organization(
     )
     await set_current_org(session, org.id)
     seed_stages(session, org.id)
+    from app.department_defaults import seed_departments
+
+    await seed_departments(session, org.id)
     await session.commit()
     return OrgOut(id=org.id, name=org.name, slug=org.slug)
 

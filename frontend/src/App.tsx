@@ -32,6 +32,11 @@ const EventsPage = lazy(() => import("@/pages/events").then(module => ({ default
 const EventDetailPage = lazy(() => import("@/pages/event-detail").then(module => ({ default: module.EventDetailPage })))
 const EventRSVPPage = lazy(() => import("@/pages/event-rsvp").then(module => ({ default: module.EventRSVPPage })))
 const UserAdminPage = lazy(() => import("@/pages/user-admin").then(module => ({ default: module.UserAdminPage })))
+const PeopleWorkflowsPage = lazy(() => import("@/pages/people-workflows").then(module => ({ default: module.PeopleWorkflowsPage })))
+const PeopleWorkflowDetailPage = lazy(() => import("@/pages/people-workflows").then(module => ({ default: module.PeopleWorkflowDetailPage })))
+const PeopleRequestsPage = lazy(() => import("@/pages/people-requests").then(module => ({ default: module.PeopleRequestsPage })))
+const DepartmentsPage = lazy(() => import("@/pages/departments").then(module => ({ default: module.DepartmentsPage })))
+const PeopleRequestDetailPage = lazy(() => import("@/pages/people-requests").then(module => ({ default: module.PeopleRequestDetailPage })))
 const AccountActionsPage = lazy(() => import("@/pages/account-actions").then(module => ({ default: module.AccountActionsPage })))
 
 function Protected({ children }: { children: React.ReactNode }) {
@@ -73,6 +78,11 @@ export default function App() {
         <Route path="/reset-password" element={<AccountActionsPage mode="reset-password" />} />
         <Route path="/verify-email" element={<AccountActionsPage mode="verify-email" />} />
         <Route element={<ProtectedShell />}>
+          <Route path="/people/workflows" element={<PeopleWorkflowsPage />} />
+          <Route path="/people/workflows/:workflowId" element={<PeopleWorkflowDetailPage />} />
+          <Route path="/people/requests" element={<PeopleRequestsPage />} />
+          <Route path="/people/departments" element={<DepartmentsPage />} />
+          <Route path="/people/requests/:requestId" element={<PeopleRequestDetailPage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
           <Route path="/search" element={<SearchPage />} />

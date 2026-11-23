@@ -161,6 +161,9 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
         # Tenant GUC first, so the org_activity INSERT passes its own RLS gate.
         await set_current_org(session, org.id)
         seed_stages(session, org.id)
+        from app.department_defaults import seed_departments
+
+        await seed_departments(session, org.id)
         await session.commit()
         await session.refresh(user)
 

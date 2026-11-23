@@ -18,6 +18,8 @@ from app.notes import router as notes_router
 from app.notifications import router as notifications_router
 from app.parsing.llm import get_extractor
 from app.parsing.worker import run_worker_forever
+from app.people import router as people_router
+from app.people_reminders import run_people_reminders_forever
 from app.pipeline import router as pipeline_router
 from app.resumes import resumes_router
 from app.review import review_router
@@ -33,15 +35,19 @@ async def lifespan(_: FastAPI):
     # (future email-in path, retries after crashes). Cancel on shutdown.
     worker = asyncio.create_task(run_worker_forever(async_session_factory, await get_extractor()))
     event_reminders = asyncio.create_task(run_event_reminders_forever(async_session_factory))
+    people_reminders = asyncio.create_task(run_people_reminders_forever(async_session_factory))
     try:
         yield
     finally:
         worker.cancel()
         event_reminders.cancel()
+        people_reminders.cancel()
         with suppress(asyncio.CancelledError):
             await worker
         with suppress(asyncio.CancelledError):
             await event_reminders
+        with suppress(asyncio.CancelledError):
+            await people_reminders
 
 
 app = FastAPI(title="AI HR Assistant", version="0.1.0", lifespan=lifespan)
@@ -59,6 +65,7 @@ app.include_router(notifications_router)
 app.include_router(events_router)
 app.include_router(user_admin_router)
 app.include_router(event_rsvp_router)
+app.include_router(people_router)
 
 
 @app.get("/healthz", include_in_schema=False)
