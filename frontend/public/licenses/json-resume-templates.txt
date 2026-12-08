@@ -1,0 +1,56 @@
+JSON Resume template adaptations in HR Assist
+
+Art Deco
+Adapted design elements: Geometric ornament, a centered dark masthead, gold rules and cream paper.
+https://github.com/jsonresume/jsonresume.org/tree/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/packages/themes/jsonresume-theme-art-deco
+
+Coastal Creative
+Adapted design elements: Ocean-blue accents, a centered header and rounded cards for resume content.
+https://github.com/jsonresume/jsonresume.org/tree/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/packages/themes/jsonresume-theme-coastal-creative
+
+Arabic Modern
+Adapted design elements: Right-to-left layout, a tinted secondary column and accent rules for headings.
+https://github.com/jsonresume/jsonresume.org/tree/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/packages/themes/jsonresume-theme-arabic-modern
+
+Harvard Classic
+Adapted design elements: Single-column typography, a centered name and fine rules between sections.
+https://github.com/jsonresume/jsonresume.org/tree/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/packages/themes/jsonresume-theme-harvard-classic
+
+Repository license
+https://github.com/jsonresume/jsonresume.org/blob/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/LICENSE
+
+MIT License
+
+Copyright (c) 2014-2026 JSON Resume contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Package license shared by Arabic Modern and Harvard Classic
+https://github.com/jsonresume/jsonresume.org/blob/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/packages/themes/jsonresume-theme-arabic-modern/LICENSE
+https://github.com/jsonresume/jsonresume.org/blob/bc46617d3b4e48adfa1bafd84c90b1b75e2700fd/packages/themes/jsonresume-theme-harvard-classic/LICENSE
+
+MIT License
+
+Copyright (c) 2026 JSON Resume contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

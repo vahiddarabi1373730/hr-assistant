@@ -25,6 +25,9 @@ const ReviewPage = lazy(() => import("@/pages/review").then(module => ({ default
 const IngestionSettingsPage = lazy(() => import("@/pages/ingestion-settings").then(module => ({ default: module.IngestionSettingsPage })))
 const PipelinePage = lazy(() => import("@/pages/pipeline").then(module => ({ default: module.PipelinePage })))
 const RolesPage = lazy(() => import("@/pages/roles").then(module => ({ default: module.RolesPage })))
+const MarketJobsPage = lazy(() => import("@/pages/market-jobs").then(module => ({ default: module.MarketJobsPage })))
+const MarketJobReferencesPage = lazy(() => import("@/pages/market-job-references").then(module => ({ default: module.MarketJobReferencesPage })))
+const EmployerJobsPage = lazy(() => import("@/pages/employer-jobs").then(module => ({ default: module.EmployerJobsPage })))
 const RoleRankingsPage = lazy(() => import("@/pages/role-rankings").then(module => ({ default: module.RoleRankingsPage })))
 const SearchPage = lazy(() => import("@/pages/search").then(module => ({ default: module.SearchPage })))
 const BookingPage = lazy(() => import("@/pages/booking").then(module => ({ default: module.BookingPage })))
@@ -38,6 +41,8 @@ const PeopleRequestsPage = lazy(() => import("@/pages/people-requests").then(mod
 const DepartmentsPage = lazy(() => import("@/pages/departments").then(module => ({ default: module.DepartmentsPage })))
 const PeopleRequestDetailPage = lazy(() => import("@/pages/people-requests").then(module => ({ default: module.PeopleRequestDetailPage })))
 const AccountActionsPage = lazy(() => import("@/pages/account-actions").then(module => ({ default: module.AccountActionsPage })))
+const JobSeekerPage = lazy(() => import("@/pages/job-seeker").then(module => ({ default: module.JobSeekerPage })))
+const ResumeBuilderPage = lazy(() => import("@/pages/resume-builder").then(module => ({ default: module.ResumeBuilderPage })))
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth()
@@ -56,7 +61,21 @@ function Protected({ children }: { children: React.ReactNode }) {
 }
 
 function ProtectedShell() {
-  return <Protected><AppShell><Outlet /></AppShell></Protected>
+  return <Protected><Workspace /></Protected>
+}
+
+function Workspace() {
+  const { me } = useAuth()
+  const { pathname } = useLocation()
+  if (me?.user_type === "job_seeker" && !["/job-matches", "/resume-analysis", "/resume-builder"].includes(pathname)) {
+    return <Navigate to="/job-matches" replace />
+  }
+  return <AppShell><Outlet /></AppShell>
+}
+
+function JobSeekerRoute({ mode }: { mode: "matches" | "analysis" }) {
+  const { me } = useAuth()
+  return <JobSeekerPage key={`${me?.id}:${mode}`} mode={mode} />
 }
 
 export default function App() {
@@ -78,6 +97,9 @@ export default function App() {
         <Route path="/reset-password" element={<AccountActionsPage mode="reset-password" />} />
         <Route path="/verify-email" element={<AccountActionsPage mode="verify-email" />} />
         <Route element={<ProtectedShell />}>
+          <Route path="/job-matches" element={<JobSeekerRoute mode="matches" />} />
+          <Route path="/resume-analysis" element={<JobSeekerRoute mode="analysis" />} />
+          <Route path="/resume-builder" element={<ResumeBuilderPage />} />
           <Route path="/people/workflows" element={<PeopleWorkflowsPage />} />
           <Route path="/people/workflows/:workflowId" element={<PeopleWorkflowDetailPage />} />
           <Route path="/people/requests" element={<PeopleRequestsPage />} />
@@ -89,6 +111,12 @@ export default function App() {
           <Route path="/board" element={<PipelinePage />} />
           <Route path="/roles" element={<RolesPage />} />
           <Route path="/roles/:roleId" element={<PipelinePage />} />
+          <Route path="/market-jobs" element={<MarketJobsPage />} />
+          <Route path="/market-job-categories" element={<MarketJobReferencesPage kind="categories" />} />
+          <Route path="/market-job-sources" element={<MarketJobReferencesPage kind="sources" />} />
+          <Route path="/market-job-cities" element={<MarketJobReferencesPage kind="cities" />} />
+          <Route path="/employer-jobs" element={<EmployerJobsPage />} />
+          <Route path="/employer-jobs/:source/:jobId" element={<EmployerJobsPage />} />
           <Route path="/rankings" element={<RoleRankingsPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/settings/ingestion" element={<IngestionSettingsPage />} />

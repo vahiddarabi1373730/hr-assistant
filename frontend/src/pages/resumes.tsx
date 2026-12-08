@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
+import { TablePagination } from "@/components/table-pagination"
 import {
   Alert,
   Box,
@@ -49,6 +50,7 @@ import {
 import { formatJalali } from "@/lib/jalali"
 import { formatDateRange, formatResumeDate, parseStatusLabel } from "@/lib/profile"
 import { reviewProfile } from "@/lib/review"
+import { tablePageSize } from "@/lib/table-pagination"
 
 function Status({ item }: { item: ResumeItem }) {
   const color =
@@ -630,8 +632,8 @@ function ResumeDialog({
 
 export function ResumesPage() {
   const navigate = useNavigate()
-  const [items, setItems] = useState<ResumeItem[]>([])
-  const [next, setNext] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
+  const [result, setResult] = useState<{ items: ResumeItem[]; total: number; page: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchInput, setSearchInput] = useState("")
@@ -644,16 +646,19 @@ export function ResumesPage() {
   const [deleting, setDeleting] = useState<ResumeItem | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const items = result?.page === page && !loading ? result.items : []
+  const pageCount = Math.ceil((result?.total ?? 0) / tablePageSize)
+  const pending = loading || (!error && result?.page !== page)
+
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setError(null)
-    fetchResumes(search, undefined, controller.signal)
+    const params = new URLSearchParams({ search, limit: String(tablePageSize), offset: String(page * tablePageSize) })
+    fetchResumes(params, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) {
-          setItems(data.items)
-          setNext(data.next_cursor)
-        }
+        if (controller.signal.aborted) return
+        setResult({ ...data, page })
+        const last = Math.max(0, Math.ceil(data.total / tablePageSize) - 1)
+        if (page > last) setPage(last)
       })
       .catch((cause) => {
         if (!controller.signal.aborted) setError(persianError(cause))
@@ -662,20 +667,12 @@ export function ResumesPage() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [search, version])
-  async function more() {
-    if (!next) return
+  }, [search, page, version])
+
+  function refresh() {
     setLoading(true)
     setError(null)
-    try {
-      const data = await fetchResumes(search, next)
-      setItems((old) => [...old, ...data.items])
-      setNext(data.next_cursor)
-    } catch (cause) {
-      setError(persianError(cause))
-    } finally {
-      setLoading(false)
-    }
+    setVersion((old) => old + 1)
   }
   async function remove() {
     if (!deleting) return
@@ -683,8 +680,8 @@ export function ResumesPage() {
     setDeleteError(null)
     try {
       await deleteResume(deleting.id)
-      setItems((old) => old.filter((item) => item.id !== deleting.id))
       setDeleting(null)
+      refresh()
     } catch (cause) {
       setDeleteError(persianError(cause))
     } finally {
@@ -724,8 +721,10 @@ export function ResumesPage() {
           spacing={1.5}
           onSubmit={(event) => {
             event.preventDefault()
+            setPage(0)
+            setResult(null)
             setSearch(searchInput)
-            setVersion((old) => old + 1)
+            refresh()
           }}
           sx={{ p: 2.5 }}
         >
@@ -741,8 +740,8 @@ export function ResumesPage() {
           <Tooltip title="تازه‌سازی">
             <IconButton
               aria-label="تازه‌سازی فهرست"
-              disabled={loading}
-              onClick={() => setVersion((old) => old + 1)}
+              disabled={pending}
+              onClick={refresh}
             >
               <RefreshCw size={18} />
             </IconButton>
@@ -880,9 +879,9 @@ export function ResumesPage() {
             </TableBody>
           </Table>
         </TableContainer>
-        {!items.length && (
+        {!items.length && !error && (
           <Box sx={{ py: 7, px: 2, textAlign: "center" }}>
-            {loading ? (
+            {pending ? (
               <CircularProgress size={28} aria-label="بارگذاری فهرست" />
             ) : (
               <Stack spacing={1.5} sx={{ alignItems: "center" }}>
@@ -901,23 +900,10 @@ export function ResumesPage() {
             )}
           </Box>
         )}
-        <Stack
-          direction="row"
-          sx={{
-            ...{ p: 2 },
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Typography color="text.secondary" sx={{ fontSize: 12 }}>
-            {items.length.toLocaleString("fa-IR")} رزومه نمایش داده شده
-          </Typography>
-          {next && (
-            <Button disabled={loading} onClick={() => void more()}>
-              {loading ? "در حال بارگذاری…" : "نمایش بیشتر"}
-            </Button>
-          )}
-        </Stack>
+        <TablePagination label="صفحه‌بندی رزومه‌ها" page={page} pageCount={pageCount} onPageChange={next => {
+          setError(null)
+          setPage(next)
+        }} />
       </Paper>
       {selected && (
         <ResumeDialog
@@ -925,7 +911,7 @@ export function ResumesPage() {
           id={selected.id}
           initialMode={selected.mode}
           onClose={() => setSelected(null)}
-          onSaved={() => setVersion((old) => old + 1)}
+          onSaved={refresh}
         />
       )}
       <Dialog

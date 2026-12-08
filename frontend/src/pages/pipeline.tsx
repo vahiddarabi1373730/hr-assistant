@@ -7,6 +7,7 @@ import {
 import { RefreshCw } from "lucide-react"
 import { CreateRoleDialog, OwnerBadge, OwnerSelect, RoleCandidateRanking } from "@/components/pipeline-controls"
 import { CandidatePicker } from "@/components/candidate-picker"
+import { HR_Filters, type FilterField } from "@/components/hr-filters"
 import { InterviewSchedulerDialog } from "@/components/interview-scheduler-dialog"
 import { ownerLabel, roleStatusLabels } from "@/lib/pipeline"
 import {
@@ -130,6 +131,26 @@ export function PipelinePage() {
   const live = (data?.stages ?? []).filter(stage => !["rejected", "withdrawn"].includes(stage.kind))
   const destinationStage = data?.stages.find(stage => stage.id === destination)
   const candidateList = candidates ?? []
+  const boardFilters: FilterField[] = []
+  if (!roleId) boardFilters.push({
+    id: "role", type: "select", label: "فرصت شغلی", className: "sm:min-w-[230px]",
+    props: {
+      native: true, value: roleFilter, onChange: event => setFilter("role", event.target.value),
+      options: [{ value: "all", label: "همهٔ فرصت‌ها" }, ...(data?.roles ?? []).map(role => ({
+        value: role.id, label: `${role.title} · ${roleStatusLabels[role.status]}`,
+      }))],
+    },
+  })
+  boardFilters.push({
+    id: "owner", type: "select", label: "مسئول درخواست", className: "sm:min-w-[230px]",
+    props: {
+      native: true, value: ownerFilter, onChange: event => setFilter("owner", event.target.value),
+      options: [
+        { value: "all", label: "همهٔ مسئول‌ها" }, { value: "unassigned", label: "بدون مسئول" },
+        ...owners.map(owner => ({ value: owner.id, label: ownerLabel(owners, owner.id) })),
+      ],
+    },
+  })
 
   return <>
     <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", mb: 3 }}>
@@ -160,15 +181,7 @@ export function PipelinePage() {
     {selectedRole && <RoleCandidateRanking key={selectedRole.id} roleId={selectedRole.id} />}
     {data && <>
       {!data.roles.length && <Alert severity="info" sx={{ mb: 3 }}>برای شروع، یک فرصت شغلی بسازید و آن را باز کنید. کاندیداهای بانک تا زمان افزودن به فرصت، روی برد قرار نمی‌گیرند.</Alert>}
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3 }}>
-        {!roleId && <TextField select label="فرصت شغلی" value={roleFilter} onChange={e => setFilter("role", e.target.value)} sx={{ minWidth: 230 }}>
-          <MenuItem value="all">همهٔ فرصت‌ها</MenuItem>{data.roles.map(role => <MenuItem key={role.id} value={role.id}>{role.title} · {roleStatusLabels[role.status]}</MenuItem>)}
-        </TextField>}
-        <TextField select label="مسئول درخواست" value={ownerFilter} onChange={e => setFilter("owner", e.target.value)} sx={{ minWidth: 230 }}>
-          <MenuItem value="all">همهٔ مسئول‌ها</MenuItem><MenuItem value="unassigned">بدون مسئول</MenuItem>
-          {owners.map(owner => <MenuItem key={owner.id} value={owner.id}>{ownerLabel(owners, owner.id)}</MenuItem>)}
-        </TextField>
-      </Stack>
+      <HR_Filters className="mb-3 gap-4 sm:flex sm:flex-row" config={boardFilters} />
       {/* Keep the stage order RTL independently of the surrounding page direction. */}
       <Box sx={{ overflowX: "auto", pb: 2 }} aria-label="ستون‌های مراحل استخدام">
         <Box style={{ direction: "rtl" }} sx={{ display: "flex", flexDirection: "row", gap: 2, alignItems: "stretch", height: 460 }}>

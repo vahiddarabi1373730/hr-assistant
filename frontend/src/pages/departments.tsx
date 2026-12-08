@@ -1,11 +1,14 @@
 import { useCallback, useState, type FormEvent } from "react"
 import { Building2, Pencil, Plus, Trash2 } from "lucide-react"
 import { useAuth } from "@/auth"
+import { HR_Filters } from "@/components/hr-filters"
+import { TablePagination } from "@/components/table-pagination"
+import { useTablePage } from "@/lib/table-pagination"
 import { LoadingPeople, PeopleEmpty, PeopleError, PeopleField, RetryPeople } from "@/components/people-shared"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { usePeopleData } from "@/lib/people-hooks"
 import { peopleError, peopleRequest, type Department } from "@/lib/people"
@@ -34,7 +37,7 @@ function DepartmentEditor({ department, onClose, onSaved }: {
       <form className="flex flex-col gap-5" onSubmit={event => void submit(event)}>
         <PeopleError error={error} />
         <fieldset disabled={busy}><FieldGroup>
-          <PeopleField id="department-name" label="نام واحد سازمانی"><Input id="department-name" autoFocus required maxLength={160} value={name} onChange={event => setName(event.target.value)} placeholder="مثلاً تحقیق و توسعه" /></PeopleField>
+          <PeopleField id="department-name" label="نام واحد سازمانی"><HR_Input id="department-name" autoFocus required maxLength={160} value={name} onChange={event => setName(event.target.value)} placeholder="مثلاً تحقیق و توسعه" /></PeopleField>
         </FieldGroup></fieldset>
         <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={onClose}>انصراف</Button><Button type="submit" disabled={busy || !name.trim()}>{busy ? "در حال ذخیره…" : department ? "ذخیرهٔ تغییرات" : "ایجاد واحد"}</Button></DialogFooter>
       </form>
@@ -54,6 +57,7 @@ export function DepartmentsPage() {
   const [busy, setBusy] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const visible = data?.items.filter(item => item.name.toLocaleLowerCase("fa").includes(query.trim().toLocaleLowerCase("fa")))
+  const { rows, page, pageCount, setPage } = useTablePage(visible)
   async function remove() {
     if (!removing) return
     setBusy(true); setDeleteError(null)
@@ -63,13 +67,24 @@ export function DepartmentsPage() {
   if (me?.role !== "admin") return <PeopleEmpty title="دسترسی مدیر سازمان لازم است" description="مدیریت واحدهای سازمانی در اختیار مدیر سازمان است." />
   return <div className="mx-auto flex max-w-4xl flex-col gap-6">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold">واحدهای سازمانی</h1><p className="mt-2 text-muted-foreground">فهرست واحدها برای ثبت و دسته‌بندی کارکنان سازمان.</p></div><Button onClick={() => setEditor("new")}><Plus data-icon="inline-start" />واحد جدید</Button></header>
-    <div className="flex items-center gap-3"><Input aria-label="جست‌وجوی واحد سازمانی" value={query} onChange={event => setQuery(event.target.value)} placeholder="جست‌وجوی نام واحد…" /><RetryPeople reload={reload} /></div>
+    <HR_Filters className="grid-cols-[minmax(0,1fr)_auto] items-center" config={[
+      {
+        id: "query", type: "input", label: "جست‌وجوی واحد سازمانی", hideLabel: true,
+        props: {
+          value: query, placeholder: "جست‌وجوی نام واحد…",
+          onChange: event => { setQuery(event.target.value); setPage(0) },
+        },
+      },
+    ]}>
+      <RetryPeople reload={reload} />
+    </HR_Filters>
     <PeopleError error={error} />{!data && !error && <LoadingPeople />}
     {visible?.length === 0 && <PeopleEmpty title={data?.items.length ? "واحدی با این نام پیدا نشد" : "واحدی ثبت نشده است"} description={data?.items.length ? "عبارت جست‌وجو را تغییر دهید." : "برای شروع، یک واحد سازمانی ایجاد کنید."} />}
     {!!visible?.length && <section className="overflow-hidden rounded-xl border bg-card" aria-label="فهرست واحدهای سازمانی">
       <Table><TableHeader><TableRow><TableHead>نام واحد</TableHead><TableHead>کارکنان</TableHead><TableHead className="text-end">عملیات</TableHead></TableRow></TableHeader><TableBody>
-        {visible.map(item => <TableRow key={item.name}><TableCell className="max-w-48 whitespace-normal break-words"><span className="inline-flex items-center gap-2"><Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item.name}</span></TableCell><TableCell>{item.employee_count.toLocaleString("fa-IR")} نفر</TableCell><TableCell><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" aria-label={`ویرایش ${item.name}`} onClick={() => setEditor(item)}><Pencil /></Button><Button variant="ghost" size="icon" aria-label={`حذف ${item.name}`} onClick={() => { setDeleteError(null); setRemoving(item) }}><Trash2 /></Button></div></TableCell></TableRow>)}
+        {rows.map(item => <TableRow key={item.name}><TableCell className="max-w-48 whitespace-normal break-words"><span className="inline-flex items-center gap-2"><Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item.name}</span></TableCell><TableCell>{item.employee_count.toLocaleString("fa-IR")} نفر</TableCell><TableCell><div className="flex justify-end gap-1"><Button variant="ghost" size="icon" aria-label={`ویرایش ${item.name}`} onClick={() => setEditor(item)}><Pencil /></Button><Button variant="ghost" size="icon" aria-label={`حذف ${item.name}`} onClick={() => { setDeleteError(null); setRemoving(item) }}><Trash2 /></Button></div></TableCell></TableRow>)}
       </TableBody></Table>
+      <TablePagination label="صفحه‌بندی واحدهای سازمانی" page={page} pageCount={pageCount} onPageChange={setPage} />
     </section>}
     {editor && <DepartmentEditor department={editor === "new" ? null : editor} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); reload() }} />}
     {removing && <Dialog open onOpenChange={open => { if (!open && !busy) setRemoving(null) }}><DialogContent showCloseButton={!busy}><DialogHeader><DialogTitle>حذف واحد سازمانی</DialogTitle><DialogDescription>واحد «{removing.name}» حذف شود؟ این واحد از فهرست انتخاب کارکنان برداشته می‌شود.</DialogDescription></DialogHeader>

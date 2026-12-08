@@ -17,6 +17,6 @@ export function usePeopleData<T>(fetcher: (signal: AbortSignal) => Promise<T>, k
       catch (cause) { if (!controller.signal.aborted) setError(peopleError(cause)) }
     })
     return () => controller.abort()
-  }, [fetcher, key, me?.org.id, generation])
+  }, [fetcher, key, me?.org?.id, generation])
   return { data, setData, error, setError, reload }
 }

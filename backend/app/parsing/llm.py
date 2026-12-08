@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Literal, Protocol
 
+from openai import RateLimitError
 from pydantic import ValidationError
 
 from app.config import settings
@@ -50,6 +51,8 @@ _NON_RETRYABLE_API_CODES = {
 
 
 def _api_error_reason(exc: Exception) -> str:
+    if isinstance(exc, RateLimitError):
+        return "provider_rate_limited"
     if getattr(exc, "status_code", None) == 403:
         return "provider_access_denied"
     if getattr(exc, "status_code", None) == 401:
@@ -249,6 +252,7 @@ class LadderOutcome:
     extraction: ResumeExtractionData | None = None
     raw_json: dict | None = None  # last payload — kept even when invalid
     error: str | None = None
+    rate_limit: RateLimitError | None = field(default=None, repr=False)
     validation_errors: list[str] = field(default_factory=list)
 
 
@@ -294,6 +298,9 @@ async def run_extraction_ladder(extractor: ResumeExtractor, text: str) -> Ladder
             outcome.model = model
             outcome.error = str(exc)
             outcome.attempts += 1
+            if isinstance(exc.__cause__, RateLimitError):
+                outcome.rate_limit = exc.__cause__
+                break
             if outcome.error in _NON_RETRYABLE_API_CODES | {"openai_not_configured"}:
                 break
             continue

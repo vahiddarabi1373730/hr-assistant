@@ -88,5 +88,10 @@ async def test_resume_cursor_and_search(api_client):
     assert {item["id"] for item in first["items"]}.isdisjoint(
         item["id"] for item in second["items"]
     )
+    last = (await api_client.get("/api/resumes", params={"limit": 2, "offset": 2})).json()
+    assert last["total"] == first["total"] == 3
+    assert last["items"] == second["items"]
+    assert last["next_cursor"] is None
     filtered = (await api_client.get("/api/resumes", params={"search": "file1"})).json()
     assert [item["filename"] for item in filtered["items"]] == ["file1.txt"]
+    assert filtered["total"] == 1

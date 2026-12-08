@@ -9,11 +9,16 @@ from fastapi import FastAPI
 from app.candidate_profiles import router as candidate_profiles_router
 from app.config import settings
 from app.db import async_session_factory
+from app.employer_jobs import router as employer_jobs_router
 from app.event_reminders import run_event_reminders_forever
 from app.events import public_router as event_rsvp_router
 from app.events import router as events_router
 from app.inbound import inbound_router
 from app.interviews import router as interviews_router
+from app.job_seeker_matches import router as job_seeker_matches_router
+from app.market_job_categories import router as market_job_categories_router
+from app.market_job_references import router as market_job_references_router
+from app.market_jobs import router as market_jobs_router
 from app.notes import router as notes_router
 from app.notifications import router as notifications_router
 from app.parsing.llm import get_extractor
@@ -66,6 +71,11 @@ app.include_router(events_router)
 app.include_router(user_admin_router)
 app.include_router(event_rsvp_router)
 app.include_router(people_router)
+app.include_router(market_jobs_router)
+app.include_router(market_job_categories_router)
+app.include_router(market_job_references_router)
+app.include_router(employer_jobs_router)
+app.include_router(job_seeker_matches_router)
 
 
 @app.get("/healthz", include_in_schema=False)

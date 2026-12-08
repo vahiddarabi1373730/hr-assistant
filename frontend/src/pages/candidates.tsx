@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
+import { HR_Filters } from "@/components/hr-filters"
+import { TablePagination } from "@/components/table-pagination"
 import {
   Alert,
   Box,
@@ -19,11 +21,11 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from "@/components/ui-compat"
 import { deleteCandidate, fetchCandidates, persianError, type CandidateSummary } from "@/lib/api"
 import { formatJalali } from "@/lib/jalali"
+import { useTablePage } from "@/lib/table-pagination"
 import { Trash2 } from "lucide-react"
 
 export function CandidateBankPage() {
@@ -51,6 +53,7 @@ export function CandidateBankPage() {
       .toLocaleLowerCase()
       .includes(search.toLocaleLowerCase()),
   )
+  const { rows, page, pageCount, setPage } = useTablePage(filtered)
   async function removeCandidate() {
     if (!deleting) return
     setDeleteBusy(true)
@@ -79,12 +82,12 @@ export function CandidateBankPage() {
       )}
       <Paper variant="outlined" sx={{ overflow: "hidden" }}>
         <Box sx={{ p: 2.5 }}>
-          <TextField
-            label="جست‌وجوی نام، ایمیل یا عنوان"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            sx={{ width: "100%", maxWidth: 440 }}
-          />
+          <HR_Filters className="max-w-[440px]" config={[
+            {
+              id: "search", type: "input", label: "جست‌وجوی نام، ایمیل یا عنوان",
+              props: { value: search, onChange: event => { setSearch(event.target.value); setPage(0) } },
+            },
+          ]} />
         </Box>
         {items === null && !error ? (
           <Box sx={{ p: 5, textAlign: "center" }}>
@@ -102,7 +105,7 @@ export function CandidateBankPage() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {filtered.map((item) => (
+                {rows.map((item) => (
                   <TableRow key={item.id} hover>
                     <TableCell>
                       <Typography sx={{ fontWeight: 650 }} dir="auto">
@@ -163,6 +166,7 @@ export function CandidateBankPage() {
             </Button>
           </Stack>
         )}
+        <TablePagination label="صفحه‌بندی کاندیداها" page={page} pageCount={pageCount} onPageChange={setPage} />
       </Paper>
       <Dialog
         open={Boolean(deleting)}

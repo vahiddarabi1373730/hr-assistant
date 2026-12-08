@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     inbound_domain: str = ""
     inbound_webhook_secret: str = ""
     inbound_storage_dir: str = ".data/inbound"
+    employer_jobs_storage_dir: str = ".data/employer-jobs"
     inbound_s3_bucket: str = ""
     inbound_s3_endpoint_url: str | None = None
     inbound_max_bytes: int = 25 * 1024 * 1024

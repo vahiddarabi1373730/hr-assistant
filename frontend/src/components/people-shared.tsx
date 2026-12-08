@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -19,5 +19,5 @@ export function LoadingPeople() { return <Spinner aria-label="بارگذاری �
 export function RetryPeople({ reload }: { reload: () => void }) { return <Button variant="outline" onClick={reload}>تازه‌سازی</Button> }
 
 export function PeopleDateInput({ id, value, onChange, required = false }: { id: string; value: string; onChange: (value: string) => void; required?: boolean }) {
-  return <Input id={id} type="date" dir="ltr" required={required} value={value} onChange={e => onChange(e.target.value)} />
+  return <HR_Input id={id} type="date" dir="ltr" required={required} value={value} onChange={e => onChange(e.target.value)} />
 }

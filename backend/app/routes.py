@@ -6,7 +6,17 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi_users import InvalidPasswordException
 from fastapi_users.authentication.strategy.db import DatabaseStrategy
 from fastapi_users.exceptions import UserAlreadyExists
@@ -37,9 +47,10 @@ from app.parsing.pipeline import process_parse_job
 from app.pipeline_defaults import seed_stages
 from app.profiles import lock_org
 from app.rls import set_current_org
-from app.tenancy import TenantContextDep, load_membership_with_org
+from app.tenancy import TenantContext, TenantContextDep, load_membership_with_org
 from app.users import (
     SESSION_COOKIE_ATTRS,
+    CurrentUserDep,
     UserCreate,
     UserManagerDep,
     UserRead,
@@ -73,10 +84,11 @@ class SignupResponse(BaseModel):
 class MeResponse(BaseModel):
     id: UUID
     email: str
-    org: OrgOut
-    role: Literal["admin", "member"]
+    org: OrgOut | None
+    role: Literal["admin", "member"] | None
     is_verified: bool
     organizations: list[OrgOut]
+    user_type: Literal["hr", "job_seeker"]
 
 
 class CreateOrgInput(BaseModel):
@@ -137,23 +149,30 @@ async def signup(
 
 @api_router.get("/me", response_model=MeResponse, name="api:me")
 async def me(
-    ctx: TenantContextDep, session: Annotated[AsyncSession, Depends(get_session)]
+    user: CurrentUserDep,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    x_organization_id: Annotated[UUID | None, Header()] = None,
 ) -> MeResponse:
-    organizations = (
+    memberships = (
         await session.execute(
-            select(Org)
+            select(Org, Membership.role)
             .join(Membership, Membership.org_id == Org.id)
-            .where(Membership.user_id == ctx.user.id)
+            .where(Membership.user_id == user.id)
             .order_by(Membership.created_at)
         )
-    ).scalars().all()
+    ).all()
+    organizations = [OrgOut(id=org.id, name=org.name, slug=org.slug) for org, _ in memberships]
+    selected = next(
+        (index for index, org in enumerate(organizations) if org.id == x_organization_id), 0
+    )
     return MeResponse(
-        id=ctx.user.id,
-        email=ctx.user.email,
-        org=OrgOut(id=ctx.org.id, name=ctx.org.name, slug=ctx.org.slug),
-        role=ctx.membership.role.value,
-        is_verified=ctx.user.is_verified,
-        organizations=[OrgOut(id=org.id, name=org.name, slug=org.slug) for org in organizations],
+        id=user.id,
+        email=user.email,
+        org=organizations[selected] if organizations else None,
+        role=memberships[selected][1].value if memberships else None,
+        is_verified=user.is_verified,
+        organizations=organizations,
+        user_type="hr" if memberships else "job_seeker",
     )
 
 
@@ -300,15 +319,31 @@ async def upload_resume(
     stored ResumeFile instead of creating a duplicate Candidate. Interrupted
     requests that roll back still leave the user holding the original file.
     """
-    data = await file.read(settings.resume_max_bytes + 1)
+    limit = settings.resume_max_bytes
+    data = await file.read(limit + 1)
+    return await ingest_resume(
+        ctx, session, extractor, data, file.filename or "resume", max_bytes=limit
+    )
+
+
+async def ingest_resume(
+    ctx: TenantContext,
+    session: AsyncSession,
+    extractor: ResumeExtractor,
+    data: bytes,
+    filename: str,
+    *,
+    max_bytes: int,
+) -> UploadOutcome:
+    """Register and analyze one file in the current organization's resume workspace."""
     if not data:
         raise HTTPException(status_code=400, detail="EMPTY_FILE")
-    if len(data) > settings.resume_max_bytes:
+    if len(data) > max_bytes:
         raise HTTPException(status_code=413, detail="FILE_TOO_LARGE")
 
     sha256 = hashlib.sha256(data).hexdigest()
     try:
-        mime = _MIME_BY_KIND[sniff_kind(data, file.filename or "")]
+        mime = _MIME_BY_KIND[sniff_kind(data, filename)]
     except Exception:  # noqa: BLE001 — unsupported formats ride the pipeline
         mime = "application/octet-stream"  # to an explicit needs_review
 
@@ -328,7 +363,7 @@ async def upload_resume(
                 pg_insert(ResumeFile)
                 .values(
                     org_id=ctx.org.id,
-                    original_filename=file.filename or "resume",
+                    original_filename=filename,
                     mime_type=mime,
                     sha256=sha256,
                     bytes=data,

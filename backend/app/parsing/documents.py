@@ -1,13 +1,21 @@
 """Bounded local document routes. All external commands use private temp dirs."""
 
 import io
+import os
+import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Lock
 
 from app.config import settings
-from app.parsing.extract_text import ExtractionError, extract_text, sniff_kind
+from app.parsing.extract_text import ExtractedText, ExtractionError, extract_text, sniff_kind
+
+_OCR_LANGUAGES = ("fas", "eng")
+_PDF_RENDER_SCALE = 2
+_PDF_RENDER_LOCK = Lock()  # PDFium can only run on one thread at a time.
 
 
 @dataclass
@@ -19,12 +27,15 @@ class PreparedDocument:
     raw_text: str | None = None
 
 
-def run_command(arguments: list[str]) -> None:
+def run_command(
+    arguments: list[str], *, input_data: bytes | None = None, timeout: float | None = None
+) -> bytes:
     try:
         result = subprocess.run(
             arguments,
             capture_output=True,
-            timeout=settings.document_command_timeout,
+            input=input_data,
+            timeout=settings.document_command_timeout if timeout is None else timeout,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             check=False,
         )
@@ -32,6 +43,7 @@ def run_command(arguments: list[str]) -> None:
         raise ExtractionError("document_tool_unavailable") from exc
     if result.returncode:
         raise ExtractionError("document_conversion_failed")
+    return result.stdout
 
 
 def scan_attachment(data: bytes) -> None:
@@ -63,15 +75,15 @@ def render_images(data: bytes, *, pdf: bool) -> list[bytes]:
         if pdf:
             import pypdfium2 as pdfium
 
-            with pdfium.PdfDocument(data) as document:
+            with _PDF_RENDER_LOCK, pdfium.PdfDocument(data) as document:
                 if len(document) > settings.resume_max_pages:
                     raise ExtractionError("too_many_pages")
                 for index in range(len(document)):
                     page = document[index]
                     try:
-                        if page.get_width() * page.get_height() * 4 > 20_000_000:
+                        if page.get_width() * page.get_height() * _PDF_RENDER_SCALE**2 > 20_000_000:
                             raise ExtractionError("document_too_large")
-                        bitmap = page.render(scale=2)
+                        bitmap = page.render(scale=_PDF_RENDER_SCALE)
                         try:
                             output = io.BytesIO()
                             bitmap.to_pil().save(output, format="PNG")
@@ -100,6 +112,62 @@ def render_images(data: bytes, *, pdf: bool) -> list[bytes]:
     if not result or sum(map(len, result)) > settings.resume_max_bytes * 2:
         raise ExtractionError("document_too_large")
     return result
+
+
+def _find_tesseract() -> str | None:
+    if command := shutil.which("tesseract"):
+        return command
+    if os.name == "nt":
+        for variable, directory in (("LOCALAPPDATA", "Programs"), ("ProgramFiles", "")):
+            if root := os.environ.get(variable):
+                executable = Path(root) / directory / "Tesseract-OCR/tesseract.exe"
+                if executable.is_file():
+                    return str(executable)
+    return None
+
+
+def extract_text_with_ocr(data: bytes, filename: str) -> ExtractedText:
+    """Read a text document or recognize a scanned PDF locally."""
+    try:
+        return extract_text(data, filename)
+    except ExtractionError as exc:
+        if exc.reason != "scanned_or_empty":
+            raise
+
+    command = _find_tesseract() if settings.ocr_enabled else None
+    if not command:
+        raise ExtractionError("ocr_unavailable")
+    try:
+        languages = run_command([command, "--list-langs"]).decode("utf-8", "replace").splitlines()
+    except ExtractionError as exc:
+        raise ExtractionError("ocr_unavailable") from exc
+    if not set(_OCR_LANGUAGES).issubset(languages):
+        raise ExtractionError("ocr_unavailable")
+
+    deadline = time.monotonic() + settings.document_command_timeout
+    pages = []
+    for image in render_images(data, pdf=True):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ExtractionError("ocr_failed")
+        try:
+            recognized = run_command(
+                [
+                    command,
+                    "stdin",
+                    "stdout",
+                    "-l",
+                    "+".join(_OCR_LANGUAGES),
+                    "--dpi",
+                    str(72 * _PDF_RENDER_SCALE),
+                ],
+                input_data=image,
+                timeout=remaining,
+            )
+        except ExtractionError as exc:
+            raise ExtractionError("ocr_failed") from exc
+        pages.append(recognized.decode("utf-8", errors="replace"))
+    return extract_text("\n".join(pages).encode(), "resume.txt")
 
 
 def prepare_document(data: bytes, filename: str) -> PreparedDocument:
@@ -148,7 +216,7 @@ def prepare_document(data: bytes, filename: str) -> PreparedDocument:
                         settings.ocr_command,
                         "--skip-text",
                         "--language",
-                        "fas+eng",
+                        "+".join(_OCR_LANGUAGES),
                         "--output-type",
                         "pdf",
                         str(source),

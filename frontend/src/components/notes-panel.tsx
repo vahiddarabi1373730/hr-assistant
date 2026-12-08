@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router"
+import { HR_Filters } from "@/components/hr-filters"
 import {
   Alert, Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions,
   DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Typography,
@@ -65,15 +66,27 @@ export function NotesPanel({ candidateId, notes, applications, onChanged }: {
         <Typography variant="body2" color="text.secondary">نظرهای همکاران؛ جدا از رویدادهای تغییرناپذیر تاریخچه</Typography></Box>
       <Button variant="contained" onClick={() => open("new")}>یادداشت جدید</Button>
     </Stack>
-    <TextField select label="نمایش یادداشت‌ها" value={scope} onChange={event => {
-      const next = new URLSearchParams(params); next.set("tab", "notes"); next.delete("note")
-      if (event.target.value === "all") next.delete("application"); else next.set("application", event.target.value)
-      setParams(next, { replace: true })
-    }}>
-      <MenuItem value="all">همه؛ پرونده و تمام درخواست‌های شغلی</MenuItem>
-      <MenuItem value="candidate">فقط یادداشت‌های پروندهٔ کاندیدا</MenuItem>
-      {applications.map(a => <MenuItem key={a.id} value={a.id}>درخواست: {a.role_title}</MenuItem>)}
-    </TextField>
+    <HR_Filters config={[
+      {
+        id: "scope", type: "select", label: "نمایش یادداشت‌ها",
+        props: {
+          native: true, value: scope,
+          options: [
+            { value: "all", label: "همه؛ پرونده و تمام درخواست‌های شغلی" },
+            { value: "candidate", label: "فقط یادداشت‌های پروندهٔ کاندیدا" },
+            ...applications.map(application => ({ value: application.id, label: `درخواست: ${application.role_title}` })),
+          ],
+          onChange: event => {
+            const next = new URLSearchParams(params)
+            next.set("tab", "notes")
+            next.delete("note")
+            if (event.target.value === "all") next.delete("application")
+            else next.set("application", event.target.value)
+            setParams(next, { replace: true })
+          },
+        },
+      },
+    ]} />
     {success && <Alert severity="success" onClose={() => setSuccess(false)}>یادداشت ذخیره شد. اشاره‌ها فقط در برنامه اعلان دارند؛ ایمیلی ارسال نمی‌شود.</Alert>}
     {!shown.length && <Alert severity="info">در این نما یادداشتی ثبت نشده است. با «یادداشت جدید» بررسی خود را با تیم به اشتراک بگذارید.</Alert>}
     {shown.map(note => <Paper component="article" id={`note-${note.id}`} key={note.id} variant="outlined" sx={{ p: 2, borderInlineStart: "3px solid", borderInlineStartColor: note.application_id ? "primary.main" : "divider", bgcolor: highlight === note.id ? "#f3f7fe" : "background.paper", overflowWrap: "anywhere" }}>

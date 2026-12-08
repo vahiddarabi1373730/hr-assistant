@@ -1,17 +1,24 @@
-import { useEffect, useRef, useState } from "react"
+import { HR_Input } from "@/components/hr-input"
+import { useEffect, useRef, useState, type ChangeEvent } from "react"
 import { Link, useSearchParams } from "react-router"
-import { Alert, Button as LegacyButton, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from "@/components/ui-compat"
+import { HR_Filters, type FilterField } from "@/components/hr-filters"
+import { Alert, Button as LegacyButton, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from "@/components/ui-compat"
 import { ArrowLeft, BriefcaseBusiness, Columns3, Inbox, Lightbulb, MapPin, Plus, Search, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { ApiError, persianError } from "@/lib/api"
 import { enumLabels, fieldLabels, filterLabel, opLabels, searchWarning, streamSearch, type SearchCandidate, type SearchDSL, type SearchFilter } from "@/lib/search"
 
 const emptyDSL: SearchDSL = { filters: [], semantic_query: "" }
-
+const softnessOptions = [
+  { value: "0", label: "هرگز؛ شرط قطعی" },
+  { value: "0.3", label: "کم" },
+  { value: "0.6", label: "متوسط" },
+  { value: "1", label: "زیاد؛ اولین پیشنهاد برای حذف" },
+]
 
 function FilterEditor({ filter, onClose, onSave }: { filter: SearchFilter; onClose: () => void; onSave: (value: SearchFilter) => void }) {
   const [value, setValue] = useState(filter)
@@ -19,24 +26,53 @@ function FilterEditor({ filter, onClose, onSave }: { filter: SearchFilter; onClo
   const exact = ["stage", "role_status", "role_id", "owner_id"].includes(value.field)
   const operators: SearchFilter["op"][] = numeric ? ["gte", "lte", "gt", "lt", "eq", "ne"] : exact ? ["eq", "ne"] : ["contains", "not_contains", "eq", "ne"]
   const enums = value.field === "stage" ? ["sourced", "screening", "interview", "offer", "hired", "rejected", "withdrawn"] : value.field === "role_status" ? ["draft", "open", "paused", "closed"] : null
+  const onValueChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValue({ ...value, value: event.target.value })
+  const valueField: FilterField = {
+    id: "value", label: "مقدار",
+    description: numeric ? "فقط سال‌های قابل محاسبه از تاریخ‌های کامل؛ سابقهٔ نامشخص شامل نمی‌شود." : value.field.endsWith("_id") ? "شناسهٔ دقیق فرصت یا کاربر را وارد کنید." : "مقدار مطابق پروفایل؛ فارسی یا انگلیسی",
+    ...(enums ? {
+      type: "select",
+      props: {
+        native: true, value: value.value, onChange: onValueChange,
+        options: enums.map(item => ({ value: item, label: enumLabels[item] })),
+      },
+    } : { type: "input", props: { value: value.value, onChange: onValueChange } }),
+  }
+  const softness = String(value.constraint_softness)
+  const availableSoftness = softnessOptions.some(option => option.value === softness)
+    ? softnessOptions
+    : [...softnessOptions, { value: softness, label: `برداشت اولیه (${value.constraint_softness.toLocaleString("fa-IR")})` }]
   return <Dialog open onClose={onClose} fullWidth maxWidth="sm">
     <DialogTitle>ویرایش شرط جست‌وجو</DialogTitle>
     <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
-      <TextField select label="فیلد" value={value.field} onChange={e => {
-        const field = e.target.value as SearchFilter["field"]
-        setValue({ ...value, field, op: field === "years_experience_total" ? "gte" : ["stage", "role_status", "role_id", "owner_id"].includes(field) ? "eq" : "contains", value: "" })
-      }}>{Object.entries(fieldLabels).map(([field, label]) => <MenuItem key={field} value={field}>{label}</MenuItem>)}</TextField>
-      <TextField select label="رابطه" value={value.op} onChange={e => setValue({ ...value, op: e.target.value as SearchFilter["op"] })}>
-        {operators.map(op => <MenuItem key={op} value={op}>{opLabels[op]}</MenuItem>)}
-      </TextField>
-      <TextField select={Boolean(enums)} label="مقدار" value={value.value} onChange={e => setValue({ ...value, value: e.target.value })}
-        helperText={numeric ? "فقط سال‌های قابل محاسبه از تاریخ‌های کامل؛ سابقهٔ نامشخص شامل نمی‌شود." : value.field.endsWith("_id") ? "شناسهٔ دقیق فرصت یا کاربر را وارد کنید." : "مقدار مطابق پروفایل؛ فارسی یا انگلیسی"}>
-        {enums?.map(item => <MenuItem key={item} value={item}>{enumLabels[item]}</MenuItem>)}
-      </TextField>
-      <TextField select label="امکان کنار گذاشتن در جست‌وجوی خالی" value={value.constraint_softness} onChange={e => setValue({ ...value, constraint_softness: Number(e.target.value) })}>
-        <MenuItem value={0}>هرگز؛ شرط قطعی</MenuItem><MenuItem value={0.3}>کم</MenuItem><MenuItem value={0.6}>متوسط</MenuItem><MenuItem value={1}>زیاد؛ اولین پیشنهاد برای حذف</MenuItem>
-        {![0, 0.3, 0.6, 1].includes(value.constraint_softness) ? <MenuItem value={value.constraint_softness}>برداشت اولیه ({value.constraint_softness.toLocaleString("fa-IR")})</MenuItem> : null}
-      </TextField>
+      <HR_Filters className="gap-4" config={[
+        {
+          id: "field", type: "select", label: "فیلد",
+          props: {
+            native: true, value: value.field,
+            options: Object.entries(fieldLabels).map(([value, label]) => ({ value, label })),
+            onChange: event => {
+              const field = event.target.value as SearchFilter["field"]
+              setValue({ ...value, field, op: field === "years_experience_total" ? "gte" : ["stage", "role_status", "role_id", "owner_id"].includes(field) ? "eq" : "contains", value: "" })
+            },
+          },
+        },
+        {
+          id: "operator", type: "select", label: "رابطه",
+          props: {
+            native: true, value: value.op, options: operators.map(op => ({ value: op, label: opLabels[op] })),
+            onChange: event => setValue({ ...value, op: event.target.value as SearchFilter["op"] }),
+          },
+        },
+        valueField,
+        {
+          id: "softness", type: "select", label: "امکان کنار گذاشتن در جست‌وجوی خالی",
+          props: {
+            native: true, value: softness, options: availableSoftness,
+            onChange: event => setValue({ ...value, constraint_softness: Number(event.target.value) }),
+          },
+        },
+      ]} />
       <Alert severity="info">تغییر شرط‌ها فقط روی جست‌وجو اثر دارد؛ مرحلهٔ هیچ کاندیدایی تغییر نمی‌کند.</Alert>
     </Stack></DialogContent>
     <DialogActions><LegacyButton onClick={onClose}>انصراف</LegacyButton><LegacyButton variant="contained" disabled={!value.value.trim()} onClick={() => onSave(value)}>اعمال و جست‌وجو</LegacyButton></DialogActions>
@@ -120,7 +156,7 @@ export function SearchPage() {
         <FieldGroup><Field>
           <FieldLabel htmlFor="candidate-query" className="sr-only">جست‌وجوی کاندیدا</FieldLabel>
           <InputGroup className="search-composer">
-            <InputGroupInput id="candidate-query" placeholder="مثلاً توسعه‌دهنده React با ۳ سال سابقه…" value={query} onChange={e => setQuery(e.target.value)} maxLength={1000} dir="auto" autoComplete="off" />
+            <HR_Input grouped id="candidate-query" placeholder="مثلاً توسعه‌دهنده React با ۳ سال سابقه…" value={query} onChange={e => setQuery(e.target.value)} maxLength={1000} dir="auto" autoComplete="off" />
             <InputGroupAddon align="inline-end"><Button type="submit" disabled={!query.trim()}><Search data-icon="inline-start" />جست‌وجو</Button></InputGroupAddon>
           </InputGroup>
         </Field></FieldGroup>
@@ -137,10 +173,14 @@ export function SearchPage() {
         <button type="button" onClick={() => setEditing(filter)}>{filterLabel(filter)}</button>
         <button type="button" onClick={() => update({ ...dsl, filters: dsl.filters.filter(f => f.id !== filter.id) })} aria-label={`حذف شرط ${filterLabel(filter)}`} className="rounded p-1 hover:bg-muted"><X size={12} /></button>
       </Badge>)}</div>}
-      <form onSubmit={event => { event.preventDefault(); update(dsl) }} className="flex items-end gap-3">
-        <TextField fullWidth label="واژه‌های جست‌وجو" value={dsl.semantic_query} onChange={e => setDSL({ ...dsl, semantic_query: e.target.value })} />
+      <HR_Filters className="grid-cols-[minmax(0,1fr)_auto] items-end" onSubmit={event => { event.preventDefault(); update(dsl) }} config={[
+        {
+          id: "semantic-query", type: "input", label: "واژه‌های جست‌وجو",
+          props: { value: dsl.semantic_query, onChange: event => setDSL({ ...dsl, semantic_query: event.target.value }) },
+        },
+      ]}>
         <Button type="submit" variant="outline" aria-label="اجرای شرط‌ها و واژه‌ها">اعمال</Button>
-      </form>
+      </HR_Filters>
       <p className="mt-3 text-xs text-muted-foreground">عدد و نفی را در شرط‌ها نگه دارید.{mode === "sql" ? " ویرایش دستی شرط‌ها فعال است." : " برای ویرایش هر شرط، روی آن بزنید."}</p>
     </section>}
     {warnings.map(code => <Alert severity="warning" key={code} sx={{ mt: 2 }}>{searchWarning[code] ?? "بخشی از جست‌وجو در دسترس نیست."}</Alert>)}

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { ArrowLeft, CalendarDays, MapPin, Plus } from "lucide-react"
-import { EventEditor, EventSelect } from "@/components/event-editor"
+import { EventEditor } from "@/components/event-editor"
+import { HR_Filters } from "@/components/hr-filters"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { eventDateTime, eventError, eventStatusLabels, fetchEvents, type OrganisationalEvent } from "@/lib/events"
 
@@ -32,7 +32,19 @@ export function EventsPage() {
       <div><h1 className="text-2xl font-bold">رویدادهای سازمانی</h1></div>
       <Button onClick={() => setCreating(true)}><Plus data-icon="inline-start" />رویداد جدید</Button>
     </div>
-    <div className="grid gap-3 sm:grid-cols-[1fr_200px]"><Input aria-label="جست‌وجوی رویداد" placeholder="جست‌وجو در عنوان یا محل رویداد…" value={query} onChange={e => setQuery(e.target.value)} /><EventSelect value={status} onChange={setStatus} label="وضعیت رویداد" options={[{ value: "all", label: "همهٔ وضعیت‌ها" }, ...Object.entries(eventStatusLabels).map(([value, label]) => ({ value, label }))]} /></div>
+    <HR_Filters className="sm:grid-cols-[1fr_200px]" config={[
+      {
+        id: "query", type: "input", label: "جست‌وجوی رویداد", hideLabel: true,
+        props: { value: query, onChange: event => setQuery(event.target.value), placeholder: "جست‌وجو در عنوان یا محل رویداد…" },
+      },
+      {
+        id: "status", type: "select", label: "وضعیت رویداد", hideLabel: true,
+        props: {
+          value: status, onValueChange: setStatus,
+          options: [{ value: "all", label: "همهٔ وضعیت‌ها" }, ...Object.entries(eventStatusLabels).map(([value, label]) => ({ value, label }))],
+        },
+      },
+    ]} />
     {error && <Alert variant="destructive"><AlertDescription>{error}<Button variant="ghost" onClick={() => void load()}>تلاش دوباره</Button></AlertDescription></Alert>}
     {!events && !error && <Spinner aria-label="بارگذاری رویدادها" />}
     {visible?.length === 0 && <Empty className="border py-16"><EmptyHeader><EmptyMedia variant="icon"><CalendarDays /></EmptyMedia><EmptyTitle>{events?.length ? "رویدادی با این فیلتر پیدا نشد" : "رویدادی ثبت نشده"}</EmptyTitle></EmptyHeader>{!events?.length && <Button onClick={() => setCreating(true)}>ساخت اولین رویداد</Button>}</Empty>}

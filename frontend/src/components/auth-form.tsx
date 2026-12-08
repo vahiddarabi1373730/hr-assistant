@@ -7,7 +7,7 @@ import { Wordmark } from "@/components/shell"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
 import { Spinner } from "@/components/ui/spinner"
 
 export function AuthForm({ registering = false }: { registering?: boolean }) {
@@ -54,9 +54,9 @@ export function AuthForm({ registering = false }: { registering?: boolean }) {
       <form onSubmit={event => void submit(event)}>
         <FieldGroup>
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-          {registering && <Field><FieldLabel htmlFor="org-name">نام سازمان</FieldLabel><Input id="org-name" required value={org} onChange={event => setOrg(event.target.value)} autoComplete="organization" /></Field>}
-          <Field><FieldLabel htmlFor="email">ایمیل</FieldLabel><Input id="email" type="email" required value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" dir="ltr" placeholder="you@company.com" /></Field>
-          <Field><FieldLabel htmlFor="password">گذرواژه</FieldLabel><Input id="password" type="password" required value={password} onChange={event => setPassword(event.target.value)} autoComplete={registering ? "new-password" : "current-password"} minLength={registering ? 8 : undefined} dir="ltr" /></Field>
+          {registering && <Field><FieldLabel htmlFor="org-name">نام سازمان</FieldLabel><HR_Input id="org-name" required value={org} onChange={event => setOrg(event.target.value)} autoComplete="organization" /></Field>}
+          <Field><FieldLabel htmlFor="email">ایمیل</FieldLabel><HR_Input id="email" type="email" required value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" dir="ltr" placeholder="you@company.com" /></Field>
+          <Field><FieldLabel htmlFor="password">گذرواژه</FieldLabel><HR_Input id="password" type="password" required value={password} onChange={event => setPassword(event.target.value)} autoComplete={registering ? "new-password" : "current-password"} minLength={registering ? 8 : undefined} dir="ltr" /></Field>
           <Button type="submit" disabled={busy} className="mt-2 w-full">{busy && <Spinner data-icon="inline-start" />}{busy ? "لطفاً صبر کنید…" : registering ? "ایجاد حساب و فضای کار" : "ورود به فضای کار"}</Button>
         </FieldGroup>
       </form>

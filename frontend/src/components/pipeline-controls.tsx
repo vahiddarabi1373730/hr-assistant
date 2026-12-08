@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
+import { TablePagination } from "@/components/table-pagination"
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, Paper,
   DialogTitle, MenuItem, Stack, Table, TableBody, TableCell, TableContainer,
@@ -12,6 +13,7 @@ import {
   type PipelineOwner, type PipelineRole, type RankedRoleCandidate, type RoleDetails,
 } from "@/lib/api"
 import { ownerLabel } from "@/lib/pipeline"
+import { useTablePage } from "@/lib/table-pagination"
 
 function emptyRoleDetails(): RoleDetails {
   return {
@@ -122,11 +124,12 @@ export function RoleCandidateRanking({ roleId }: { roleId: string }) {
   const [unrankedCount, setUnrankedCount] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { rows, page, pageCount, setPage } = useTablePage(items)
   async function analyze() {
     setBusy(true); setError(null)
     try {
       const result = await rankRoleCandidates(roleId)
-      setItems(result.items); setUnrankedCount(result.unranked_count)
+      setItems(result.items); setUnrankedCount(result.unranked_count); setPage(0)
     } catch (cause) {
       setError(persianError(cause))
     } finally {
@@ -150,7 +153,7 @@ export function RoleCandidateRanking({ roleId }: { roleId: string }) {
           <TableHead><TableRow>
             <TableCell>نام</TableCell><TableCell>ایمیل</TableCell><TableCell>تطابق</TableCell><TableCell>رزومه</TableCell>
           </TableRow></TableHead>
-          <TableBody>{items.map(item => <TableRow key={item.application_id}>
+          <TableBody>{rows.map(item => <TableRow key={item.application_id}>
             <TableCell dir="auto">{item.full_name}</TableCell>
             <TableCell dir="ltr">{item.email ?? "ثبت نشده"}</TableCell>
             <TableCell>{item.similarity === null ? "بدون رتبه" : item.similarity.toLocaleString("fa-IR", { maximumFractionDigits: 3 })}</TableCell>
@@ -163,6 +166,7 @@ export function RoleCandidateRanking({ roleId }: { roleId: string }) {
           </TableRow>)}</TableBody>
         </Table>
       </TableContainer>
+      <TablePagination label="صفحه‌بندی رتبه‌بندی کاندیداها" page={page} pageCount={pageCount} onPageChange={setPage} />
     </>}
   </Paper>
 }

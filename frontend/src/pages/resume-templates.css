@@ -1,0 +1,501 @@
+.resume-preview {
+  --resume-accent: #203746;
+  --resume-ink: #1d2735;
+  --resume-muted: #4a5667;
+  --resume-rule: #d3dae2;
+  --resume-secondary: #d3a847;
+  --resume-tint: #f3f6f5;
+  --resume-panel-bg: #edf2f0;
+  --resume-page-bg: #fff;
+  --resume-header-dark: #203746;
+  --resume-skill-bg: color-mix(in srgb, var(--resume-accent) 10%, white);
+  --resume-skill-border: color-mix(in srgb, var(--resume-accent) 24%, white);
+  --resume-gutter: 54px;
+  --resume-section-gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "header" "main";
+  width: 794px;
+  /* Match the last whole CSS pixel on an A4 page. */
+  min-height: 1122px;
+  align-content: start;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  background: var(--resume-page-bg);
+  color: var(--resume-ink);
+  font-family: "Vazirmatn Variable", "Estedad Variable", sans-serif;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.75;
+}
+.resume-preview *, .resume-preview *::before { box-sizing: border-box; }
+.resume-preview :is(p, h1, h2, h3, ul) { margin: 0; }
+.resume-preview ul { padding: 0; list-style: none; }
+
+.resume-header { grid-area: header; padding: 47px var(--resume-gutter) 29px; }
+.resume-identity { display: flex; align-items: center; gap: 23px; }
+.resume-identity-copy { min-width: 0; }
+.resume-identity h1 { font-size: 51px; font-weight: 820; line-height: 1.32; }
+.resume-identity .resume-headline { margin-top: 7px; color: var(--resume-accent); font-size: 22px; font-weight: 570; line-height: 1.45; }
+.resume-photo {
+  width: 106px;
+  height: 106px;
+  flex: 0 0 auto;
+  border: 2px solid var(--resume-accent);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.resume-header [data-section="contact"] {
+  margin-top: 25px;
+  padding-top: 13px;
+  border-top: 1px solid var(--resume-rule);
+}
+.resume-preview .resume-header [data-section="contact"] > h2 { display: none; }
+.resume-header .resume-contact-list { display: flex; flex-wrap: wrap; column-gap: 17px; }
+.resume-contact-list { display: grid; gap: 8px; }
+.resume-contact-list li { display: flex; min-width: 0; align-items: center; gap: 7px; font-size: 14px; }
+.resume-contact-mark { width: 14px; height: 14px; flex: 0 0 auto; color: var(--resume-accent); }
+
+.resume-main {
+  grid-area: main;
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--resume-section-gap);
+  padding: 29px var(--resume-gutter) 48px;
+}
+.resume-section { min-width: 0; }
+.resume-section-body { min-width: 0; }
+.resume-section > h2 {
+  margin-bottom: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--resume-rule);
+  color: var(--resume-accent);
+  font-size: 19px;
+  font-weight: 740;
+  line-height: 1.5;
+}
+.resume-rail .resume-section > h2 { font-size: 16px; }
+.resume-summary, .resume-work-description { color: var(--resume-muted); white-space: pre-line; }
+.resume-summary { font-size: 16px; }
+.resume-work-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--resume-rule);
+  break-inside: avoid;
+}
+.resume-work-item[data-dated] { grid-template-columns: minmax(0, 1fr) fit-content(122px); }
+.resume-work-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.resume-work-heading h3 { font-size: 18px; font-weight: 750; line-height: 1.5; }
+.resume-work-heading p { color: var(--resume-accent); font-size: 14px; font-weight: 660; }
+.resume-work-dates { align-self: start; color: var(--resume-muted); font-size: 13px; font-weight: 610; }
+.resume-work-description { grid-column: 1 / -1; font-size: 15px; }
+.resume-education-item { display: grid; gap: 1px; margin-bottom: 11px; break-inside: avoid; }
+.resume-education-item:last-child { margin-bottom: 0; }
+.resume-education-item strong { font-size: 15px; line-height: 1.45; }
+.resume-education-item span, .resume-education-item small { color: var(--resume-muted); font-size: 13px; }
+.resume-skills-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.resume-skills-list li {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--resume-skill-border);
+  border-radius: 5px;
+  background: var(--resume-skill-bg);
+  color: var(--resume-accent);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.resume-preview[data-template="modern"] {
+  --resume-accent: #176254;
+  --resume-ink: #202b29;
+  --resume-muted: #596662;
+  --resume-rule: #d7e3df;
+  --resume-gutter: 42px;
+  --resume-section-gap: 25px;
+  padding: 0 var(--resume-gutter) 42px;
+
+  &[data-sidebar] {
+    grid-template-columns: 228px minmax(0, 1fr);
+    grid-template-areas: "header header" "rail main";
+    column-gap: 30px;
+  }
+  .resume-header { padding: 43px 0 22px; border-bottom: 2px solid var(--resume-accent); }
+  .resume-identity h1 { font-size: 44px; font-weight: 740; }
+  .resume-identity .resume-headline { margin-top: 4px; font-size: 20px; }
+  .resume-photo { width: 88px; height: 88px; border-radius: 16px; }
+  .resume-header [data-section="contact"] { margin-top: 15px; padding-top: 12px; }
+  .resume-main { padding: 28px 0 0; }
+  .resume-section > h2 { padding-inline-start: 10px; border-inline-start: 3px solid var(--resume-accent); border-bottom: 0; }
+  .resume-rail {
+    grid-area: rail;
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 25px;
+    margin-top: 28px;
+    padding: 20px 17px;
+    background: var(--resume-panel-bg);
+  }
+}
+
+.resume-preview[data-template="minimal"] {
+  --resume-accent: #b94f4a;
+  --resume-ink: #292b2e;
+  --resume-muted: #5b6065;
+  --resume-rule: #e1e2e3;
+  --resume-gutter: 58px;
+  --resume-section-gap: 25px;
+  background: #fff;
+
+  .resume-header { padding: 48px var(--resume-gutter) 24px; border-bottom: 1px solid var(--resume-rule); text-align: center; }
+  .resume-identity, .resume-contact-list { justify-content: center; }
+  .resume-identity { flex-direction: column; gap: 12px; }
+  .resume-identity h1 { font-size: 45px; font-weight: 680; }
+  .resume-identity .resume-headline { margin-top: 3px; font-size: 20px; font-weight: 500; }
+  .resume-photo { width: 76px; height: 76px; border: 0; border-radius: 50%; }
+  .resume-header [data-section="contact"] { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--resume-rule); }
+  .resume-main { margin-inline: var(--resume-gutter); padding: 25px 22px 48px; border-inline-start: 1px solid var(--resume-rule); }
+  .resume-section > h2 { margin-bottom: 9px; padding-bottom: 5px; font-size: 17px; }
+  .resume-work-item { position: relative; margin-inline-start: 7px; padding: 0 20px 11px 0; border-inline-start: 2px solid var(--resume-rule); border-bottom: 0; }
+  .resume-work-item::before { position: absolute; inset-inline-start: -6px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--resume-accent); content: ""; }
+  .resume-work-heading h3 { font-size: 17px; }
+  .resume-skills-list { gap: 5px 13px; }
+}
+
+.resume-preview[data-template="creative"] {
+  --resume-accent: #087c83;
+  --resume-ink: #203133;
+  --resume-muted: #526466;
+  --resume-rule: #d5e6e5;
+  --resume-gutter: 44px;
+  --resume-section-gap: 19px;
+  background: #f7fbfa;
+
+  .resume-header {
+    padding: 40px var(--resume-gutter) 26px;
+    border-bottom: 5px solid var(--resume-secondary);
+    background: var(--resume-tint);
+  }
+  .resume-identity h1 { font-size: 43px; font-weight: 760; }
+  .resume-identity .resume-headline { margin-top: 4px; font-size: 20px; }
+  .resume-photo { width: 90px; height: 90px; border: 3px solid #fff; }
+  .resume-header [data-section="contact"] { margin-top: 19px; padding-top: 12px; border-color: var(--resume-rule); }
+  .resume-main { padding-top: 24px; }
+  .resume-section > h2 { margin-bottom: 9px; padding: 0; border: 0; font-size: 20px; }
+  .resume-main {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    grid-template-areas: "summary summary" "education work" "skills work";
+    align-items: start;
+  }
+  .resume-main [data-section="summary"] { grid-area: summary; }
+  .resume-main [data-section="work"] { grid-area: work; }
+  .resume-main [data-section="education"] { grid-area: education; }
+  .resume-main [data-section="skills"] { grid-area: skills; }
+  .resume-main [data-section="summary"], .resume-work-item, .resume-education-item {
+    padding: 12px 15px;
+    border: 1px solid var(--resume-rule);
+    border-radius: 7px;
+    background: #fff;
+  }
+  .resume-work-item { gap: 3px 12px; margin-bottom: 9px; }
+  .resume-work-item:last-child { margin-bottom: 0; }
+  .resume-work-heading h3 { font-size: 17px; }
+  .resume-education-item { margin-bottom: 8px; }
+  .resume-skills-list li { border-radius: 4px; background: var(--resume-skill-bg); color: var(--resume-accent); }
+}
+
+.resume-preview[data-template="blue"] {
+  --resume-accent: #2867a6;
+  --resume-ink: #202b38;
+  --resume-muted: #526273;
+  --resume-rule: #d7e3ef;
+  --resume-gutter: 48px;
+  --resume-section-gap: 22px;
+  background: #f7faff;
+
+  &[data-sidebar] {
+    grid-template-columns: minmax(0, 1fr) 228px;
+    grid-template-areas: "header header" "main rail";
+    column-gap: 30px;
+    padding: 0 var(--resume-gutter) 42px;
+  }
+  .resume-header {
+    padding: 42px var(--resume-gutter) 26px;
+    border-bottom: 8px solid var(--resume-secondary);
+    background: var(--resume-header-dark);
+    color: #fff;
+  }
+  .resume-identity h1 { color: #fff; font-size: 44px; }
+  .resume-identity .resume-headline { color: var(--resume-secondary); }
+  .resume-photo { border: 4px solid var(--resume-secondary); }
+  .resume-header [data-section="contact"] { border-color: rgb(255 255 255 / 28%); }
+  .resume-contact-mark { color: var(--resume-secondary); }
+  .resume-main { padding: 28px 0 0; }
+  .resume-section > h2 { padding-bottom: 6px; border-bottom: 2px solid var(--resume-secondary); }
+  .resume-skills-list li { border-radius: 4px; background: var(--resume-skill-bg); color: var(--resume-accent); }
+  .resume-rail { grid-area: rail; display: grid; align-content: start; gap: 24px; margin-top: 28px; padding: 20px 16px; background: var(--resume-panel-bg); }
+}
+
+.resume-preview[data-template="sunset"] {
+  --resume-accent: #bd514a;
+  --resume-ink: #392b2c;
+  --resume-muted: #705c5a;
+  --resume-rule: #ead9d4;
+  --resume-gutter: 46px;
+  --resume-section-gap: 21px;
+  background: #fffaf7;
+
+  .resume-header {
+    padding: 40px var(--resume-gutter) 24px;
+    border-bottom: 7px solid var(--resume-secondary);
+    background: var(--resume-tint);
+    text-align: center;
+  }
+  .resume-identity, .resume-contact-list { justify-content: center; }
+  .resume-identity h1 { color: var(--resume-accent); font-size: 43px; }
+  .resume-identity .resume-headline { color: var(--resume-accent); }
+  .resume-photo { width: 90px; height: 90px; border: 3px solid var(--resume-secondary); border-radius: 14px; }
+  .resume-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "summary summary" "work work" "education skills";
+    align-items: start;
+    padding-top: 24px;
+  }
+  .resume-main [data-section="summary"] { grid-area: summary; }
+  .resume-main [data-section="work"] { grid-area: work; }
+  .resume-main [data-section="education"] { grid-area: education; }
+  .resume-main [data-section="skills"] { grid-area: skills; }
+  .resume-section > h2 { padding-inline-start: 10px; border-inline-start: 4px solid var(--resume-secondary); border-bottom: 0; }
+  .resume-work-item { padding: 10px 13px; border: 1px solid var(--resume-rule); border-radius: 6px; background: var(--resume-panel-bg); }
+  .resume-skills-list li { border-radius: 4px; background: var(--resume-skill-bg); color: var(--resume-accent); }
+}
+
+.resume-preview[data-template="botanical"] {
+  --resume-accent: #557c38;
+  --resume-ink: #293627;
+  --resume-muted: #5a6950;
+  --resume-rule: #dce5ce;
+  --resume-gutter: 46px;
+  --resume-section-gap: 23px;
+  background: #fbfced;
+
+  &[data-sidebar] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "header" "main" "rail";
+    padding: 0 var(--resume-gutter) 35px;
+  }
+  .resume-header { padding: 42px var(--resume-gutter) 25px; border-bottom: 2px solid var(--resume-secondary); background: var(--resume-tint); }
+  .resume-identity h1 { color: var(--resume-accent); font-size: 44px; }
+  .resume-identity .resume-headline { color: var(--resume-secondary); }
+  .resume-photo { border: 3px solid var(--resume-secondary); border-radius: 12px; }
+  .resume-header [data-section="contact"] { border-color: var(--resume-rule); }
+  .resume-main { padding: 25px 0 0; }
+  .resume-section > h2 { padding-inline-start: 10px; border-inline-start: 4px solid var(--resume-secondary); border-bottom: 0; }
+  .resume-work-item { padding-bottom: 10px; }
+  .resume-skills-list li { border-radius: 4px; background: var(--resume-skill-bg); color: var(--resume-accent); }
+  .resume-rail { grid-area: rail; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px; margin-top: 24px; padding: 18px 20px; border-top: 2px solid var(--resume-secondary); background: var(--resume-tint); }
+  .resume-rail .resume-skills-list { display: flex; align-content: start; }
+}
+
+.resume-preview[data-template="editorial"] {
+  --resume-gutter: 46px;
+  --resume-section-gap: 25px;
+
+  &[data-sidebar] {
+    grid-template-columns: minmax(0, 1fr) 218px;
+    grid-template-areas: "header header" "main rail";
+    column-gap: 30px;
+    padding: 0 var(--resume-gutter) 42px;
+  }
+  .resume-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    align-items: center;
+    gap: 24px;
+    padding: 42px 0 26px;
+    border-bottom: 3px solid var(--resume-accent);
+    background: var(--resume-tint);
+  }
+  .resume-identity { grid-column: 1; }
+  .resume-identity h1 { font-size: 41px; }
+  .resume-header [data-section="contact"] {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: 0 20px 0 0;
+    border: 0;
+    border-inline-end: 1px solid var(--resume-rule);
+  }
+  .resume-header .resume-contact-list { display: grid; gap: 7px; }
+  .resume-main { padding: 28px 0 0; }
+  .resume-section > h2 { font-size: 17px; }
+  .resume-rail { grid-area: rail; display: grid; align-content: start; gap: 24px; margin-top: 28px; padding: 18px; border-top: 4px solid var(--resume-secondary); background: var(--resume-panel-bg); }
+}
+
+.resume-preview[data-template="compact"] {
+  --resume-gutter: 40px;
+  --resume-section-gap: 17px;
+
+  .resume-header { padding: 30px var(--resume-gutter) 18px; border-bottom: 2px solid var(--resume-accent); }
+  .resume-identity { gap: 16px; }
+  .resume-identity h1 { font-size: 38px; }
+  .resume-identity .resume-headline { font-size: 18px; }
+  .resume-photo { width: 72px; height: 72px; }
+  .resume-header [data-section="contact"] { margin-top: 12px; padding-top: 9px; }
+  .resume-header .resume-contact-list { column-gap: 12px; }
+  .resume-main {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    grid-template-areas: "summary summary" "work education" "work skills";
+    align-items: start;
+    gap: 16px 23px;
+    padding: 20px var(--resume-gutter) 35px;
+  }
+  .resume-main [data-section="summary"] { grid-area: summary; }
+  .resume-main [data-section="work"] { grid-area: work; }
+  .resume-main [data-section="education"] { grid-area: education; }
+  .resume-main [data-section="skills"] { grid-area: skills; }
+  .resume-section > h2 { margin-bottom: 7px; padding-bottom: 4px; font-size: 16px; }
+  .resume-work-item { gap: 3px 7px; margin-bottom: 8px; padding-bottom: 8px; }
+  .resume-work-heading h3 { font-size: 16px; }
+}
+
+.resume-preview[data-template="portfolio"] {
+  --resume-gutter: 46px;
+  --resume-section-gap: 20px;
+
+  .resume-header { padding: 42px var(--resume-gutter) 24px; border-bottom: 1px solid var(--resume-rule); }
+  .resume-identity { align-items: flex-end; gap: 20px; }
+  .resume-identity-copy { padding-bottom: 4px; }
+  .resume-identity h1 { font-size: 42px; }
+  .resume-photo { width: 142px; height: 168px; border: 5px solid var(--resume-tint); border-radius: 8px; }
+  .resume-header [data-section="contact"] { margin-top: 17px; padding-top: 11px; }
+  .resume-main {
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+    grid-template-areas: "summary work" "education work" "skills work";
+    align-items: start;
+    padding-top: 24px;
+  }
+  .resume-main [data-section="summary"] { grid-area: summary; }
+  .resume-main [data-section="work"] { grid-area: work; }
+  .resume-main [data-section="education"] { grid-area: education; }
+  .resume-main [data-section="skills"] { grid-area: skills; }
+  .resume-main [data-section="summary"], .resume-work-item, .resume-education-item {
+    padding: 12px 14px;
+    border: 1px solid var(--resume-rule);
+    border-radius: 8px;
+    background: var(--resume-panel-bg);
+  }
+  .resume-work-item { margin-bottom: 10px; }
+  .resume-section > h2 { font-size: 17px; }
+}
+
+.resume-preview[data-template="classic"] {
+  --resume-gutter: 58px;
+  --resume-section-gap: 21px;
+  font-family: "Vazirmatn Variable", Georgia, serif;
+
+  .resume-header {
+    margin-inline: var(--resume-gutter);
+    padding: 44px 0 22px;
+    border-bottom: 2px solid var(--resume-accent);
+    text-align: center;
+  }
+  .resume-identity, .resume-contact-list { justify-content: center; }
+  .resume-identity h1 { font-size: 42px; font-weight: 720; }
+  .resume-identity .resume-headline { margin-top: 4px; font-size: 19px; }
+  .resume-photo { width: 70px; height: 70px; border: 0; }
+  .resume-header [data-section="contact"] { margin-top: 12px; padding: 0; border: 0; }
+  .resume-main { padding-top: 24px; }
+  .resume-section > h2 { padding-bottom: 4px; border-bottom: 1px solid var(--resume-accent); font-size: 18px; }
+  .resume-work-item { padding-bottom: 7px; }
+  .resume-work-heading p { font-style: italic; }
+  .resume-work-dates, .resume-education-item small { color: var(--resume-accent); }
+}
+
+.resume-preview[data-palette="lagoon"] {
+  --resume-accent: #087d82;
+  --resume-secondary: #e1844f;
+  --resume-page-bg: #fff;
+  --resume-tint: #e5f3f1;
+  --resume-panel-bg: #f5fbfa;
+  --resume-header-dark: #07575e;
+  --resume-rule: #c9e0dc;
+  --resume-ink: #203133;
+  --resume-muted: #526466;
+}
+.resume-preview[data-palette="cobalt"] {
+  --resume-accent: #2867a6;
+  --resume-secondary: #efbd4f;
+  --resume-page-bg: #fff;
+  --resume-tint: #eaf2fb;
+  --resume-panel-bg: #f7faff;
+  --resume-header-dark: #1d4e7e;
+  --resume-rule: #d0deec;
+  --resume-ink: #202b38;
+  --resume-muted: #526273;
+}
+.resume-preview[data-palette="coral"] {
+  --resume-accent: #bd514a;
+  --resume-secondary: #e7a14b;
+  --resume-page-bg: #fff;
+  --resume-tint: #f9e9e3;
+  --resume-panel-bg: #fffaf7;
+  --resume-header-dark: #873d43;
+  --resume-rule: #ead9d4;
+  --resume-ink: #392b2c;
+  --resume-muted: #705c5a;
+}
+.resume-preview[data-palette="botanical"] {
+  --resume-accent: #557c38;
+  --resume-secondary: #d5b94d;
+  --resume-page-bg: #fff;
+  --resume-tint: #eff4dc;
+  --resume-panel-bg: #fbfced;
+  --resume-header-dark: #3e622c;
+  --resume-rule: #dce5ce;
+  --resume-ink: #293627;
+  --resume-muted: #5a6950;
+}
+.resume-preview[data-palette="graphite"] {
+  --resume-accent: #44505a;
+  --resume-secondary: #d0a44c;
+  --resume-page-bg: #fff;
+  --resume-tint: #edf0f2;
+  --resume-panel-bg: #f8f9fa;
+  --resume-header-dark: #303940;
+  --resume-rule: #dce0e2;
+  --resume-ink: #262d32;
+  --resume-muted: #535e63;
+}
+.resume-preview[data-palette="berry"] {
+  --resume-accent: #a6425c;
+  --resume-secondary: #15807a;
+  --resume-page-bg: #fff;
+  --resume-tint: #f7e9ed;
+  --resume-panel-bg: #fff8f9;
+  --resume-header-dark: #743246;
+  --resume-rule: #ead5dc;
+  --resume-ink: #33262c;
+  --resume-muted: #65545b;
+}
+.resume-preview[data-palette="custom"] {
+  --resume-tint: color-mix(in srgb, var(--resume-accent) 12%, white);
+  --resume-panel-bg: color-mix(in srgb, var(--resume-accent) 5%, white);
+  --resume-header-dark: color-mix(in srgb, var(--resume-accent) 72%, #172027);
+  --resume-rule: color-mix(in srgb, var(--resume-accent) 20%, white);
+}
+.resume-preview[data-palette] {
+  --resume-skill-bg: color-mix(in srgb, var(--resume-accent) 10%, white);
+  --resume-skill-border: color-mix(in srgb, var(--resume-accent) 24%, white);
+  color: var(--resume-ink);
+  background: var(--resume-page-bg);
+}

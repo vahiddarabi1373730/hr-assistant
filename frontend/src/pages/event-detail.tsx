@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router"
 import { ArrowRight, Check, Copy, Link2, Mail, Search, Trash2, Users } from "lucide-react"
 import { EventEditor } from "@/components/event-editor"
+import { TablePagination } from "@/components/table-pagination"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
@@ -21,6 +22,7 @@ import {
   fetchEvent, fetchEventMembers, inviteEventMembers, removeEventGuest, responseLabels,
   setAttendance, type EventDetail, type EventGuest,
 } from "@/lib/events"
+import { useTablePage } from "@/lib/table-pagination"
 
 export function EventDetailPage() {
   const { eventId } = useParams()
@@ -41,6 +43,8 @@ function EventDetailView({ eventId }: { eventId: string }) {
   const [invitation, setInvitation] = useState<{ url: string; guest: EventGuest } | null>(null)
   const [copyMessage, setCopyMessage] = useState("")
   const [confirmation, setConfirmation] = useState<{ title: string; description: string; variant: "default" | "destructive"; run: () => Promise<unknown> } | null>(null)
+  const { rows, page, pageCount, setPage } = useTablePage(event?.guests)
+  const guestTable = useRef<HTMLDivElement>(null)
   const load = useCallback(async (signal?: AbortSignal) => {
     const [detail, people] = await Promise.all([fetchEvent(eventId, signal), fetchEventMembers(signal)])
     if (!signal?.aborted) { setEvent(detail); setMembers(people.items); setError(null) }
@@ -126,7 +130,7 @@ function EventDetailView({ eventId }: { eventId: string }) {
                   <PopoverContent align="start" className="w-[var(--anchor-width)] max-w-[calc(100vw-2rem)]">
                     <div className="relative">
                       <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                      <Input autoFocus value={memberSearch} onChange={event => setMemberSearch(event.target.value)} placeholder="جست‌وجو بر اساس ایمیل" aria-label="جست‌وجوی همکاران" className="ps-9" />
+                      <HR_Input autoFocus value={memberSearch} onChange={event => setMemberSearch(event.target.value)} placeholder="جست‌وجو بر اساس ایمیل" aria-label="جست‌وجوی همکاران" className="ps-9" />
                     </div>
                     <div className="max-h-60 overflow-y-auto">
                       {visibleMembers.length ? <FieldGroup className="gap-1">
@@ -171,12 +175,16 @@ function EventDetailView({ eventId }: { eventId: string }) {
             </Alert>}
           </form>}
           <div className="p-4">
-            <div className="max-h-[28rem] overflow-auto rounded-lg">
-              {!event.guests.length ? <Empty><EmptyHeader><EmptyTitle>هنوز مهمانی اضافه نشده</EmptyTitle></EmptyHeader></Empty> : <Table dir="rtl" className="min-w-[600px] [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card [&_th]:text-right [&_td]:text-right"><TableHeader><TableRow><TableHead>مهمان</TableHead><TableHead>پاسخ دعوت</TableHead><TableHead>حضور</TableHead>{manage && <TableHead>مدیریت</TableHead>}</TableRow></TableHeader><TableBody>{event.guests.map(guest => <TableRow key={guest.id}>
+            <div ref={guestTable} className="max-h-[28rem] overflow-auto rounded-lg">
+              {!event.guests.length ? <Empty><EmptyHeader><EmptyTitle>هنوز مهمانی اضافه نشده</EmptyTitle></EmptyHeader></Empty> : <Table dir="rtl" className="min-w-[600px] [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card [&_th]:text-right [&_td]:text-right"><TableHeader><TableRow><TableHead>مهمان</TableHead><TableHead>پاسخ دعوت</TableHead><TableHead>حضور</TableHead>{manage && <TableHead>مدیریت</TableHead>}</TableRow></TableHeader><TableBody>{rows.map(guest => <TableRow key={guest.id}>
                 <TableCell><p>{guest.name}</p>{guest.name.trim().toLowerCase() !== guest.email.trim().toLowerCase() && <p dir="ltr" className="text-xs text-muted-foreground">{guest.email}</p>}</TableCell><TableCell><Badge variant={guest.response === "accepted" ? "default" : "secondary"}>{responseLabels[guest.response]}</Badge></TableCell><TableCell>{manage && event.status !== "cancelled" && new Date(event.starts_at).getTime() <= now && guest.response === "accepted" ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => void perform(() => setAttendance(eventId, guest.id, !guest.attended))}>{guest.attended ? <Check data-icon="inline-start" /> : null}{guest.attended ? "حاضر" : "ثبت حضور"}</Button> : guest.attended ? "حاضر" : "—"}</TableCell>
                 {manage && <TableCell>{guest.response !== "accepted" && <div className="flex gap-1">{event.status !== "cancelled" && <Button variant="outline" size="sm" disabled={busy} onClick={() => void perform(async () => { const link = await createInvitationLink(eventId, guest.id); setInvitation({ ...link, guest }); setCopyMessage("") })}><Link2 data-icon="inline-start" />لینک دعوت تازه</Button>}{active && <Button variant="ghost" size="icon-sm" aria-label={`حذف ${guest.name}`} disabled={busy} onClick={() => setConfirmation({ title: "حذف مهمان", description: `«${guest.name}» از فهرست حذف می‌شود و لینک دعوت او از اعتبار می‌افتد.`, variant: "default", run: () => removeEventGuest(eventId, guest.id) })}><Trash2 /></Button>}</div>}</TableCell>}
               </TableRow>)}</TableBody></Table>}
             </div>
+            <TablePagination label="صفحه‌بندی مهمان‌ها" page={page} pageCount={pageCount} onPageChange={next => {
+              setPage(next)
+              if (guestTable.current) guestTable.current.scrollTop = 0
+            }} />
           </div>
         </section>
         <Card size="sm">
@@ -192,6 +200,6 @@ function EventDetailView({ eventId }: { eventId: string }) {
     </div>
     {editing && <EventEditor event={event} onClose={() => setEditing(false)} onSaved={result => { setEvent(result); setEditing(false) }} />}
     <Dialog open={Boolean(confirmation)} onOpenChange={open => { if (!open && !busy) setConfirmation(null) }}><DialogContent showCloseButton={!busy}><DialogHeader><DialogTitle>{confirmation?.title}</DialogTitle><DialogDescription>{confirmation?.description}</DialogDescription></DialogHeader>{error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}<div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setConfirmation(null)}>انصراف</Button><Button variant={confirmation?.variant} disabled={busy} onClick={() => confirmation && void perform(confirmation.run)}>{busy && <Spinner data-icon="inline-start" />}تأیید</Button></div></DialogContent></Dialog>
-    <Dialog open={Boolean(invitation)} onOpenChange={open => { if (!open) setInvitation(null) }}><DialogContent><DialogHeader><DialogTitle>دعوت {invitation?.guest.name}</DialogTitle><DialogDescription>این لینک شخصی است؛ فقط برای همین مهمان بفرستید. لینک قبلی او باطل شده است.</DialogDescription></DialogHeader><Input readOnly dir="ltr" aria-label="لینک شخصی دعوت" value={invitation?.url ?? ""} onFocus={e => e.currentTarget.select()} /><div className="flex flex-wrap gap-2"><Button onClick={async () => { try { await navigator.clipboard.writeText(invitationBody); setCopyMessage("متن دعوت و لینک کپی شد.") } catch { setCopyMessage("کپی خودکار ممکن نشد؛ لینک را از کادر بالا انتخاب و کپی کنید.") } }}><Copy data-icon="inline-start" />کپی دعوت‌نامه</Button><Button variant="outline" render={<a href={`mailto:${encodeURIComponent(invitation?.guest.email ?? "")}?subject=${encodeURIComponent(`دعوت به ${event.title}`)}&body=${encodeURIComponent(invitationBody)}`} />} nativeButton={false}><Mail data-icon="inline-start" />بازکردن در ایمیل</Button></div>{copyMessage && <p role="status" className="text-sm">{copyMessage}</p>}</DialogContent></Dialog>
+    <Dialog open={Boolean(invitation)} onOpenChange={open => { if (!open) setInvitation(null) }}><DialogContent><DialogHeader><DialogTitle>دعوت {invitation?.guest.name}</DialogTitle><DialogDescription>این لینک شخصی است؛ فقط برای همین مهمان بفرستید. لینک قبلی او باطل شده است.</DialogDescription></DialogHeader><HR_Input readOnly dir="ltr" aria-label="لینک شخصی دعوت" value={invitation?.url ?? ""} onFocus={e => e.currentTarget.select()} /><div className="flex flex-wrap gap-2"><Button onClick={async () => { try { await navigator.clipboard.writeText(invitationBody); setCopyMessage("متن دعوت و لینک کپی شد.") } catch { setCopyMessage("کپی خودکار ممکن نشد؛ لینک را از کادر بالا انتخاب و کپی کنید.") } }}><Copy data-icon="inline-start" />کپی دعوت‌نامه</Button><Button variant="outline" render={<a href={`mailto:${encodeURIComponent(invitation?.guest.email ?? "")}?subject=${encodeURIComponent(`دعوت به ${event.title}`)}&body=${encodeURIComponent(invitationBody)}`} />} nativeButton={false}><Mail data-icon="inline-start" />بازکردن در ایمیل</Button></div>{copyMessage && <p role="status" className="text-sm">{copyMessage}</p>}</DialogContent></Dialog>
   </div>
 }

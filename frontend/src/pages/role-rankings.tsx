@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import {
-  Alert, CircularProgress, MenuItem, Stack, TextField, Typography,
+  Alert, CircularProgress, Stack, Typography,
 } from "@/components/ui-compat"
+import { HR_Filters } from "@/components/hr-filters"
 import { RoleCandidateRanking } from "@/components/pipeline-controls"
 import { fetchRoles, persianError, type PipelineRole } from "@/lib/api"
 
@@ -31,9 +32,15 @@ export function RoleRankingsPage() {
     {!roles && !error && <CircularProgress aria-label="بارگذاری فرصت‌های شغلی" />}
     {roles?.length === 0 && <Alert severity="info">هنوز فرصتی برای رتبه‌بندی وجود ندارد؛ ابتدا یک فرصت شغلی بسازید.</Alert>}
     {roles && roles.length > 0 && <>
-      <TextField select label="فرصت شغلی" value={roleId} onChange={event => setRoleId(event.target.value)} sx={{ maxWidth: 400 }}>
-        {roles.map(role => <MenuItem key={role.id} value={role.id}>{role.title}</MenuItem>)}
-      </TextField>
+      <HR_Filters className="max-w-[400px]" config={[
+        {
+          id: "role", type: "select", label: "فرصت شغلی",
+          props: {
+            native: true, value: roleId, onChange: event => setRoleId(event.target.value),
+            options: roles.map(role => ({ value: role.id, label: role.title })),
+          },
+        },
+      ]} />
       {roleId && <RoleCandidateRanking key={roleId} roleId={roleId} />}
     </>}
   </Stack>

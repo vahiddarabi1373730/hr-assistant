@@ -1,11 +1,14 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({ className, scrollable = false, ...props }: React.ComponentProps<"table"> & { scrollable?: boolean }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className={cn("relative w-full overflow-x-auto", scrollable && "h-full overflow-auto overscroll-contain focus-visible:-outline-offset-2")}
+      role={scrollable ? "region" : undefined}
+      aria-label={scrollable ? props["aria-label"] : undefined}
+      tabIndex={scrollable ? 0 : undefined}
     >
       <table
         data-slot="table"

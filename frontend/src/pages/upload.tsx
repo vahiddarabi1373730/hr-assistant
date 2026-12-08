@@ -1,3 +1,4 @@
+import { HR_Input } from "@/components/hr-input"
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { Link } from "react-router"
 import {
@@ -218,7 +219,7 @@ export function UploadPage() {
           >
             انتخاب فایل‌ها
           </Button>
-          <input
+          <HR_Input
             ref={input}
             type="file"
             aria-label="انتخاب فایل رزومه"

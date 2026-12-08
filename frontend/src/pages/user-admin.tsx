@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Navigate, useSearchParams } from "react-router"
 import { Check, Clock3, Mail, RefreshCw, Shield, UserRoundPlus, UserX, UsersRound } from "lucide-react"
 import { useAuth } from "@/auth"
+import { TablePagination } from "@/components/table-pagination"
 import {
   Alert,
   AlertDescription,
@@ -25,8 +26,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { HR_Input } from "@/components/hr-input"
+import { HR_Select } from "@/components/hr-select"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -54,6 +55,12 @@ import {
   type Me,
   type SystemMailbox,
 } from "@/lib/api"
+import { useTablePage } from "@/lib/table-pagination"
+
+const organizationRoles = [
+  { value: "member", label: "عضو" },
+  { value: "admin", label: "مدیر" },
+] as const
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(value))
@@ -86,6 +93,8 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
   const [nextRole, setNextRole] = useState<AdminUser["role"]>("member")
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const members = useTablePage(users?.users)
+  const invitations = useTablePage(users?.invitations)
   const callbackResult = searchParams.get("mailbox")
   const callbackReason = searchParams.get("reason")
   const callbackError = callbackResult === "error"
@@ -294,14 +303,11 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="existing-user-email">رایانامهٔ حساب موجود</FieldLabel>
-                <Input id="existing-user-email" type="email" dir="ltr" autoComplete="email" required value={existingEmail} onChange={event => setExistingEmail(event.target.value)} placeholder="name@company.com" />
+                <HR_Input id="existing-user-email" type="email" dir="ltr" autoComplete="email" required value={existingEmail} onChange={event => setExistingEmail(event.target.value)} placeholder="name@company.com" />
               </Field>
               <Field>
-                <FieldLabel id="existing-user-role-label">نقش در این سازمان</FieldLabel>
-                <Select value={existingRole} onValueChange={value => setExistingRole((value ?? "member") as AdminUser["role"])}>
-                  <SelectTrigger className="w-full" aria-labelledby="existing-user-role-label"><SelectValue>{existingRole === "admin" ? "مدیر" : "عضو"}</SelectValue></SelectTrigger>
-                  <SelectContent><SelectGroup><SelectItem value="member">عضو</SelectItem><SelectItem value="admin">مدیر</SelectItem></SelectGroup></SelectContent>
-                </Select>
+                <FieldLabel htmlFor="existing-user-role">نقش در این سازمان</FieldLabel>
+                <HR_Select id="existing-user-role" value={existingRole} onValueChange={setExistingRole} options={organizationRoles} />
               </Field>
               <Button type="submit" variant="outline" disabled={busy}><UserRoundPlus data-icon="inline-start" />بررسی و افزودن حساب</Button>
             </FieldGroup>
@@ -319,14 +325,11 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="invite-email">رایانامهٔ همکار</FieldLabel>
-                <Input id="invite-email" type="email" dir="ltr" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@company.com" />
+                <HR_Input id="invite-email" type="email" dir="ltr" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@company.com" />
               </Field>
               <Field>
-                <FieldLabel id="invite-role-label">نقش پس از پذیرش دعوت</FieldLabel>
-                <Select value={inviteRole} onValueChange={value => setInviteRole((value ?? "member") as AdminUser["role"])}>
-                  <SelectTrigger className="w-full" aria-labelledby="invite-role-label"><SelectValue>{inviteRole === "admin" ? "مدیر" : "عضو"}</SelectValue></SelectTrigger>
-                  <SelectContent><SelectGroup><SelectItem value="member">عضو</SelectItem><SelectItem value="admin">مدیر</SelectItem></SelectGroup></SelectContent>
-                </Select>
+                <FieldLabel htmlFor="invite-role">نقش پس از پذیرش دعوت</FieldLabel>
+                <HR_Select id="invite-role" value={inviteRole} onValueChange={setInviteRole} options={organizationRoles} />
               </Field>
               <Button type="submit" disabled={busy || !mailbox?.connected}>{busy ? <Spinner data-icon="inline-start" /> : <Mail data-icon="inline-start" />}فرستادن دعوت‌نامه</Button>
             </FieldGroup>
@@ -356,7 +359,7 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
                   <TableHead className="w-[12%] !text-center">عملیات</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>{users.users.map(user => <TableRow key={user.id} className={!user.is_active ? "text-muted-foreground" : undefined}>
+              <TableBody>{members.rows.map(user => <TableRow key={user.id} className={!user.is_active ? "text-muted-foreground" : undefined}>
                 <TableCell>
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar><AvatarFallback>{user.email.slice(0, 1).toLocaleUpperCase()}</AvatarFallback></Avatar>
@@ -380,6 +383,7 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
               </TableRow>)}</TableBody>
             </Table>
             : <p className="py-6 text-center text-sm text-muted-foreground">عضوی برای نمایش وجود ندارد.</p>}
+        <TablePagination label="صفحه‌بندی اعضا" page={members.page} pageCount={members.pageCount} onPageChange={members.setPage} />
       </CardContent>
     </Card>
 
@@ -402,7 +406,7 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
               <TableHead className="w-[14%] !text-center">عملیات</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>{users?.invitations.map(invitation => <TableRow key={invitation.id}>
+          <TableBody>{invitations.rows.map(invitation => <TableRow key={invitation.id}>
             <TableCell>
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar><AvatarFallback><Mail aria-hidden="true" /></AvatarFallback></Avatar>
@@ -425,6 +429,7 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
             </TableCell>
           </TableRow>)}</TableBody>
         </Table>
+        <TablePagination label="صفحه‌بندی دعوت‌ها" page={invitations.page} pageCount={invitations.pageCount} onPageChange={invitations.setPage} />
       </CardContent>
     </Card>}
 
@@ -465,11 +470,8 @@ function AdminUsersSettings({ currentUser }: { currentUser: Me }) {
         </DialogHeader>
         <p dir="ltr" className="text-sm">{changingRole?.email}</p>
         <Field>
-          <FieldLabel id="member-role-label">نقش جدید</FieldLabel>
-          <Select value={nextRole} onValueChange={value => setNextRole((value ?? "member") as AdminUser["role"])}>
-            <SelectTrigger className="w-full" aria-labelledby="member-role-label"><SelectValue>{nextRole === "admin" ? "مدیر" : "عضو"}</SelectValue></SelectTrigger>
-            <SelectContent><SelectGroup><SelectItem value="member">عضو</SelectItem><SelectItem value="admin">مدیر</SelectItem></SelectGroup></SelectContent>
-          </Select>
+          <FieldLabel htmlFor="member-role">نقش جدید</FieldLabel>
+          <HR_Select id="member-role" value={nextRole} onValueChange={setNextRole} options={organizationRoles} />
         </Field>
         <DialogFooter>
           <Button variant="outline" onClick={() => setChangingRole(null)} disabled={busy}>بازگشت</Button>

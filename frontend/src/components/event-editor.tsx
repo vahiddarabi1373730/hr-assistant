@@ -2,25 +2,14 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
 import { Textarea } from "@/components/ui/textarea"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { createEvent, saveEvent, eventError, localDateInput, type EventDetail, type EventInput } from "@/lib/events"
 
 function formatToman(value: string) {
   return value.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-}
-
-export function EventSelect({ value, onChange, options, label, id, disabled }: {
-  value: string; onChange: (value: string) => void; options: { value: string; label: string }[]
-  label: string; id?: string; disabled?: boolean
-}) {
-  return <Select value={value} onValueChange={value => onChange(value ?? "")} disabled={disabled}>
-    <SelectTrigger id={id} aria-label={label} className="w-full"><SelectValue>{options.find(option => option.value === value)?.label ?? label}</SelectValue></SelectTrigger>
-    <SelectContent><SelectGroup>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectGroup></SelectContent>
-  </Select>
 }
 
 export function EventField({ id, label, children, description }: { id: string; label: string; children: ReactNode; description?: string }) {
@@ -54,16 +43,16 @@ export function EventEditor({ event, onClose, onSaved }: {
       <form onSubmit={submit} className="flex flex-col gap-5">
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <fieldset disabled={busy} className="min-w-0"><FieldGroup>
-          <EventField id="event-title" label="عنوان رویداد"><Input id="event-title" autoFocus required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} placeholder="مثلاً دورهمی پایان فصل" /></EventField>
+          <EventField id="event-title" label="عنوان رویداد"><HR_Input id="event-title" autoFocus required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} placeholder="مثلاً دورهمی پایان فصل" /></EventField>
           <EventField id="event-description" label="دربارهٔ رویداد"><Textarea id="event-description" maxLength={5000} value={description} onChange={e => setDescription(e.target.value)} placeholder="برنامهٔ رویداد و نکاتی که مهمان‌ها باید بدانند" /></EventField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <EventField id="event-start" label="شروع"><Input id="event-start" type="datetime-local" dir="ltr" required value={start} onChange={e => setStart(e.target.value)} /></EventField>
-            <EventField id="event-end" label="پایان"><Input id="event-end" type="datetime-local" dir="ltr" required min={start || undefined} value={end} onChange={e => setEnd(e.target.value)} /></EventField>
+            <EventField id="event-start" label="شروع"><HR_Input id="event-start" type="datetime-local" dir="ltr" required value={start} onChange={e => setStart(e.target.value)} /></EventField>
+            <EventField id="event-end" label="پایان"><HR_Input id="event-end" type="datetime-local" dir="ltr" required min={start || undefined} value={end} onChange={e => setEnd(e.target.value)} /></EventField>
           </div>
-          <EventField id="event-location" label="محل برگزاری یا لینک جلسه"><Input id="event-location" maxLength={300} value={location} onChange={e => setLocation(e.target.value)} /></EventField>
+          <EventField id="event-location" label="محل برگزاری یا لینک جلسه"><HR_Input id="event-location" maxLength={300} value={location} onChange={e => setLocation(e.target.value)} /></EventField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <EventField id="event-capacity" label="ظرفیت مهمان‌ها"><Input id="event-capacity" type="number" min={1} max={100000} step={1} value={capacity} onChange={e => setCapacity(e.target.value)} /></EventField>
-            <EventField id="event-budget" label="بودجهٔ برنامه‌ریزی‌شده (تومان)"><Input id="event-budget" type="text" inputMode="numeric" dir="ltr" value={formatToman(budget)} onChange={e => setBudget(e.target.value.replace(/\D/g, ""))} /></EventField>
+            <EventField id="event-capacity" label="ظرفیت مهمان‌ها"><HR_Input id="event-capacity" type="number" min={1} max={100000} step={1} value={capacity} onChange={e => setCapacity(e.target.value)} /></EventField>
+            <EventField id="event-budget" label="بودجهٔ برنامه‌ریزی‌شده (تومان)"><HR_Input id="event-budget" type="text" inputMode="numeric" dir="ltr" value={formatToman(budget)} onChange={e => setBudget(e.target.value.replace(/\D/g, ""))} /></EventField>
           </div>
         </FieldGroup></fieldset>
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>انصراف</Button><Button type="submit" disabled={busy}>{busy && <Spinner data-icon="inline-start" />}{event ? "ذخیرهٔ تغییرات" : "ساخت رویداد"}</Button></div>

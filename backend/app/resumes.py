@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import or_, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, load_only
 
@@ -42,6 +42,7 @@ class ResumeItem(BaseModel):
 class ResumeList(BaseModel):
     items: list[ResumeItem]
     next_cursor: str | None
+    total: int
 
 
 class ResumeDetail(ResumeItem):
@@ -80,7 +81,7 @@ def _item(resume: ResumeFile, candidate: Candidate | None, job: ParseJob | None)
     )
 
 
-async def _latest_jobs(session: AsyncSession, resume_ids: list[UUID]) -> dict[UUID, ParseJob]:
+async def latest_resume_jobs(session: AsyncSession, resume_ids: list[UUID]) -> dict[UUID, ParseJob]:
     if not resume_ids:
         return {}
     jobs = (
@@ -128,6 +129,7 @@ async def list_resumes(
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     search: Annotated[str, Query(max_length=120)] = "",
     before: str | None = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ResumeList:
     query = (
         select(ResumeFile, Candidate)
@@ -147,6 +149,7 @@ async def list_resumes(
                 Candidate.email.ilike(pattern),
             )
         )
+    total = await session.scalar(query.with_only_columns(func.count()))
     if before:
         try:
             timestamp, identifier = before.rsplit("|", 1)
@@ -159,11 +162,13 @@ async def list_resumes(
         query = query.where(tuple_(ResumeFile.created_at, ResumeFile.id) < (point, cursor_id))
     rows = (
         await session.execute(
-            query.order_by(ResumeFile.created_at.desc(), ResumeFile.id.desc()).limit(limit + 1)
+            query.order_by(ResumeFile.created_at.desc(), ResumeFile.id.desc())
+            .offset(offset)
+            .limit(limit + 1)
         )
     ).all()
     page = rows[:limit]
-    latest = await _latest_jobs(session, [resume.id for resume, _ in page])
+    latest = await latest_resume_jobs(session, [resume.id for resume, _ in page])
     next_cursor = None
     if len(rows) > limit and page:
         last = page[-1][0]
@@ -171,6 +176,7 @@ async def list_resumes(
     return ResumeList(
         items=[_item(resume, candidate, latest.get(resume.id)) for resume, candidate in page],
         next_cursor=next_cursor,
+        total=total or 0,
     )
 
 
@@ -178,7 +184,7 @@ async def list_resumes(
 async def get_resume(resume_id: UUID, ctx: TenantContextDep, session: SessionDep) -> ResumeDetail:
     resume = await _resume(session, ctx.org.id, resume_id)
     candidate = await _candidate(session, ctx.org.id, resume.candidate_id)
-    job = (await _latest_jobs(session, [resume.id])).get(resume.id)
+    job = (await latest_resume_jobs(session, [resume.id])).get(resume.id)
     profile = candidate.profile if candidate else None
     if profile is None and job is not None:
         extraction = (
@@ -208,7 +214,7 @@ async def update_resume(
 
     await lock_org(session, ctx.org.id)
     resume = await _resume(session, ctx.org.id, resume_id)
-    job = (await _latest_jobs(session, [resume.id])).get(resume.id)
+    job = (await latest_resume_jobs(session, [resume.id])).get(resume.id)
     if job is not None and blocked(job):
         raise HTTPException(status_code=409, detail="DOCUMENT_QUARANTINED")
     candidate = await _candidate(session, ctx.org.id, resume.candidate_id)

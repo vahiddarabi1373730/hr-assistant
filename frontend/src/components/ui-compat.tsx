@@ -3,7 +3,8 @@ import { Children, cloneElement, createContext, isValidElement, useContext, useE
 import { CheckCircle2, Info, TriangleAlert, X } from "lucide-react"
 import { Button as ShadButton, type buttonVariants } from "@/components/ui/button"
 import type { VariantProps } from "class-variance-authority"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
+import { HR_Select } from "@/components/hr-select"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge as ShadBadge } from "@/components/ui/badge"
 import { Alert as ShadAlert, AlertDescription } from "@/components/ui/alert"
@@ -118,7 +119,7 @@ export function TextField({ select, multiline, label, helperText, sx, fullWidth:
   const fieldProps = { ...props, ...inputProps, ...slotProps?.htmlInput, id: fieldId, "aria-invalid": error || undefined, "aria-describedby": helperText ? `${fieldId}-help` : undefined }
   return <Field data-invalid={error || undefined} data-disabled={props.disabled || undefined} style={style}>
     {label && <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>}
-    {select ? <select className="legacy-select" {...fieldProps}>{children}</select> : multiline ? <Textarea rows={minRows ?? 3} {...fieldProps} /> : <Input {...fieldProps} />}
+    {select ? <HR_Select native {...fieldProps}>{children}</HR_Select> : multiline ? <Textarea rows={minRows ?? 3} {...fieldProps} /> : <HR_Input {...fieldProps} />}
     {helperText && <FieldDescription id={`${fieldId}-help`}>{helperText}</FieldDescription>}
   </Field>
 }

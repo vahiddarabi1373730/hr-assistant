@@ -4,7 +4,7 @@ import { Wordmark } from "@/components/shell"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { HR_Input } from "@/components/hr-input"
 import { Spinner } from "@/components/ui/spinner"
 import {
   acceptInvitation,
@@ -114,16 +114,16 @@ export function AccountActionsPage({ mode }: { mode: AccountActionMode }) {
           <FieldGroup>
             {mode === "forgot-password" && <Field>
               <FieldLabel htmlFor="account-email">رایانامه</FieldLabel>
-              <Input id="account-email" type="email" required autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} />
+              <HR_Input id="account-email" type="email" required autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} />
             </Field>}
             {needsPassword && <>
               <Field>
                 <FieldLabel htmlFor="new-password">گذرواژهٔ تازه</FieldLabel>
-                <Input id="new-password" type="password" minLength={8} required autoComplete="new-password" dir="ltr" value={password} onChange={event => setPassword(event.target.value)} />
+                <HR_Input id="new-password" type="password" minLength={8} required autoComplete="new-password" dir="ltr" value={password} onChange={event => setPassword(event.target.value)} />
               </Field>
               <Field>
                 <FieldLabel htmlFor="confirm-password">تکرار گذرواژه</FieldLabel>
-                <Input id="confirm-password" type="password" minLength={8} required autoComplete="new-password" dir="ltr" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} />
+                <HR_Input id="confirm-password" type="password" minLength={8} required autoComplete="new-password" dir="ltr" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} />
               </Field>
             </>}
             <Button type="submit" disabled={busy}>{busy && <Spinner data-icon="inline-start" />}{busy ? "لطفاً صبر کنید…" : mode === "accept-invite" && existingAccount ? "پذیرش دعوت" : "ادامه"}</Button>

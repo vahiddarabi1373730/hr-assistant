@@ -9,14 +9,20 @@ export class ApiError extends Error {
   }
 }
 
-export interface Me {
+interface MeBase {
   id: string
   email: string
-  org: { id: string; name: string; slug: string }
-  role: "admin" | "member"
   is_verified: boolean
-  organizations: { id: string; name: string; slug: string }[]
+  organizations: Organization[]
 }
+
+interface HrMe extends MeBase {
+  org: Organization
+  role: "admin" | "member"
+  user_type: "hr"
+}
+
+export type Me = HrMe | (MeBase & { org: null; role: null; user_type: "job_seeker" })
 
 export interface AdminUser {
   id: string
@@ -176,6 +182,10 @@ const PERSIAN_ERRORS: Record<string, string> = {
   INVALID_ROLE_DETAILS: "مشخصات فرصت شغلی معتبر نیست.",
   ROLE_MATCHING_NOT_CONFIGURED: "سرویس مقایسهٔ رزومه تنظیم نشده است؛ تنظیمات هوش مصنوعی را بررسی کنید.",
   ROLE_MATCHING_UNAVAILABLE: "مقایسهٔ رزومه با فرصت شغلی در دسترس نیست؛ دوباره تلاش کنید.",
+  EMPLOYER_NO_RESUMES: "هنوز فایل رزومه‌ای برای تحلیل دریافت نشده است.",
+  EMPLOYER_JOB_NOT_FOUND: "آگهی در حساب شما پیدا نشد.",
+  EMPLOYER_RESUME_NOT_FOUND: "فایل رزومهٔ آگهی پیدا نشد.",
+  EMPLOYER_RANKING_IN_PROGRESS: "تحلیل رزومه‌های این آگهی در جریان است.",
   ROLE_TITLE_REQUIRED: "عنوان فرصت شغلی را وارد کنید.",
   APPLICATION_NOT_FOUND: "درخواست شغلی پیدا نشد؛ ممکن است ادغام شده باشد.",
   INTERVIEW_CANCELLATION_UNAVAILABLE: "لغو رویداد تقویم ممکن نشد؛ اتصال Google مصاحبه‌کننده را بررسی کنید و دوباره تلاش کنید.",
@@ -226,6 +236,16 @@ const PERSIAN_ERRORS: Record<string, string> = {
   PASSWORD_TOO_SHORT: "گذرواژه باید دست‌کم ۸ نویسه باشد.",
   EMPTY_FILE: "فایل خالی است.",
   FILE_TOO_LARGE: "حجم فایل بیش از حد مجاز است (۱۰ مگابایت).",
+  JOB_SEEKER_RESUME_UNREADABLE: "متن رزومه خوانده نشد. فایل سالم یا اسکن واضح‌تری انتخاب کنید.",
+  INVALID_RESUME_IMPROVEMENT_POINTS: "نقاط قابل بهبود معتبر نبودند؛ گزارش رزومه را دوباره دریافت کنید.",
+  JOB_SEEKER_OCR_UNAVAILABLE: "خواندن PDF اسکن‌شده در سرور در دسترس نیست. یک PDF متنی، DOCX یا TXT انتخاب کنید.",
+  JOB_SEEKER_AI_NOT_CONFIGURED: "سرویس هوش مصنوعی رزومه تنظیم نشده است؛ تنظیمات مدل و کلید دسترسی را بررسی کنید.",
+  JOB_SEEKER_AI_INVALID_RESPONSE: "پاسخ تحلیل هوشمند معتبر نبود؛ دوباره تلاش کنید.",
+  JOB_SEEKER_AI_REQUEST_REJECTED: "مدل انتخاب‌شده درخواست تحلیل ساختاریافته را نپذیرفت؛ مدل و پشتیبانی آن از خروجی JSON را بررسی کنید.",
+  JOB_SEEKER_AI_AUTH_FAILED: "احراز هویت سرویس هوش مصنوعی ناموفق بود؛ کلید API را بررسی کنید.",
+  JOB_SEEKER_AI_MODEL_NOT_FOUND: "مدل انتخاب‌شده در سرویس هوش مصنوعی پیدا نشد؛ نام مدل را بررسی کنید.",
+  JOB_SEEKER_AI_RATE_LIMITED: "سقف موقت درخواست‌های هوش مصنوعی پر شده است؛ کمی بعد دوباره تلاش کنید.",
+  JOB_SEEKER_AI_UNAVAILABLE: "سرویس تحلیل هوشمند در دسترس نیست؛ کمی بعد دوباره تلاش کنید.",
   NETWORK: "ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.",
   UNKNOWN: "خطایی رخ داد؛ دوباره تلاش کنید.",
 }
@@ -294,9 +314,7 @@ export interface ResumeEdit {
   expected_values?: Record<string, unknown>
 }
 
-export async function fetchResumes(search = "", before?: string, signal?: AbortSignal): Promise<{ items: ResumeItem[]; next_cursor: string | null }> {
-  const params = new URLSearchParams({ search, limit: "20" })
-  if (before) params.set("before", before)
+export async function fetchResumes(params: URLSearchParams, signal?: AbortSignal): Promise<{ items: ResumeItem[]; total: number }> {
   const res = await request(`/api/resumes?${params}`, { signal })
   if (!res.ok) await throwApiError(res)
   return res.json()
@@ -340,7 +358,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   try {
     const headers = new Headers(init?.headers)
     const organizationId = window.localStorage.getItem("active-organization-id")
-    if (organizationId) headers.set("X-Organization-ID", organizationId)
+    if (organizationId && !headers.has("X-Organization-ID")) headers.set("X-Organization-ID", organizationId)
     return await fetch(path, { credentials: "same-origin", ...init, headers })
   } catch {
     throw new ApiError(0, "NETWORK")
@@ -368,6 +386,92 @@ async function throwApiError(res: Response): Promise<never> {
   throw new ApiError(res.status, "UNKNOWN")
 }
 
+export type EmployerCollectionState = "starting" | "waiting_for_login" | "collecting" | "saving" | "finished" | "failed"
+
+export interface EmployerJobInfo {
+  source: "jobvision" | "jobinja"
+  id: string
+  title: string
+  status: "active" | "closed" | "pending" | "draft" | "unknown"
+  expected: number | null
+  collected: number
+  collection_available: boolean
+  collection_state: EmployerCollectionState | null
+  collection_progress: { downloaded: number; total: number } | null
+}
+
+export interface EmployerResume {
+  id: string
+  name: string
+  similarity: number | null
+  registration: Pick<ParseJobInfo, "status" | "reason"> | null
+}
+
+export interface EmployerRankingProgress {
+  state: "loading_requirements" | "running" | "waiting_for_provider" | "paused" | "finished" | "failed"
+  processed: number
+  total: number
+  error: "requirements_unavailable" | "rate_limited" | null
+}
+
+export interface EmployerJob extends EmployerJobInfo {
+  resumes: EmployerResume[]
+  ranking_progress: EmployerRankingProgress | null
+}
+
+function employerJobPath(source: string, id: string) {
+  return `/api/employer-jobs/${encodeURIComponent(source)}/${encodeURIComponent(id)}`
+}
+
+export async function fetchEmployerJobs(signal: AbortSignal): Promise<EmployerJobInfo[]> {
+  const res = await request("/api/employer-jobs", { signal })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as EmployerJobInfo[]
+}
+
+export async function fetchEmployerJob(source: string, id: string, signal: AbortSignal): Promise<EmployerJob> {
+  const res = await request(employerJobPath(source, id), { signal })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as EmployerJob
+}
+
+export async function collectEmployerJob(job: EmployerJobInfo): Promise<EmployerJobInfo> {
+  const res = await request(`${employerJobPath(job.source, job.id)}/collection`, { method: "POST" })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as EmployerJobInfo
+}
+
+export async function rankEmployerResumes(job: EmployerJobInfo): Promise<EmployerRankingProgress> {
+  const res = await request(`${employerJobPath(job.source, job.id)}/ranking`, { method: "POST" })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as EmployerRankingProgress
+}
+
+export async function ingestEmployerResume(
+  job: EmployerJobInfo, resumeId: string, organizationId: string, signal: AbortSignal,
+): Promise<UploadResult> {
+  const res = await request(`${employerJobPath(job.source, job.id)}/resumes/${encodeURIComponent(resumeId)}/ingest`, {
+    method: "POST",
+    headers: { "X-Organization-ID": organizationId },
+    signal,
+  })
+  if (!res.ok) await throwApiError(res)
+  const result = await res.json() as UploadResult
+  window.dispatchEvent(new Event("ingestion-changed"))
+  return result
+}
+
+export async function downloadEmployerResume(job: EmployerJobInfo, resume: EmployerResume) {
+  const res = await request(`${employerJobPath(job.source, job.id)}/resumes/${encodeURIComponent(resume.id)}`)
+  if (!res.ok) await throwApiError(res)
+  const href = URL.createObjectURL(await res.blob())
+  const link = document.createElement("a")
+  link.href = href
+  link.download = resume.name
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(href), 1000)
+}
+
 export async function fetchMe(): Promise<Me | null> {
   const res = await request("/api/me")
   if (res.status === 401) return null
@@ -384,14 +488,14 @@ export async function login(email: string, password: string): Promise<void> {
   if (!res.ok) await throwApiError(res)
 }
 
-export async function signup(input: SignupInput): Promise<Me> {
+export async function signup(input: SignupInput): Promise<Omit<HrMe, "user_type">> {
   const res = await request("/auth/signup", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   })
   if (!res.ok) await throwApiError(res)
-  return (await res.json()) as Me
+  return (await res.json()) as Omit<HrMe, "user_type">
 }
 
 export async function createOrganization(name: string): Promise<Organization> {
@@ -622,6 +726,155 @@ async function pipelineRequest<T>(path: string, method = "GET", body?: unknown, 
 export const fetchPipelineBoard = (signal?: AbortSignal) => pipelineRequest<PipelineBoard>("pipeline/board", "GET", undefined, signal)
 export const fetchPipelineOwners = (signal?: AbortSignal) => pipelineRequest<{ items: PipelineOwner[] }>("pipeline/owners", "GET", undefined, signal)
 export const fetchRoles = (signal?: AbortSignal) => pipelineRequest<{ items: PipelineRole[] }>("roles", "GET", undefined, signal)
+
+export type JobAdSource = "jobinja" | "jobvision"
+
+export interface JobDetailField {
+  label: string
+  values: string[]
+}
+
+export interface MarketJobAd {
+  source: JobAdSource
+  source_id: string
+  title: string
+  company: string
+  location: string
+  salary: string
+  published_on: string | null
+  description: string
+  skills: string
+  url: string
+  categories?: string[]
+  details?: {
+    position: JobDetailField[]
+    highlights: JobDetailField[]
+    qualifications: JobDetailField[]
+  } | null
+}
+
+export interface MarketJobCategoryCrawl {
+  state: "idle" | "discovering" | "fetching" | "paused" | "finished"
+  category: string
+  expected: number | null
+  pages: number
+  found: number
+  saved: number
+  gone: number
+  failed: number
+  pending?: number
+  processed?: number
+  error: string
+}
+
+export type MarketJobReferenceKind = "categories" | "sources" | "cities"
+
+export interface MarketJobReference {
+  value: string
+  name: string
+  areas?: string[]
+}
+
+export interface MarketJobReferences {
+  items: MarketJobReference[]
+  collectable: string[]
+  provider_available: boolean
+}
+
+export const fetchMarketJobReferences = (kind: MarketJobReferenceKind, signal?: AbortSignal) =>
+  pipelineRequest<MarketJobReferences>(`market-jobs/references/${kind}`, "GET", undefined, signal)
+export const fetchMarketJobReferencePage = (kind: MarketJobReferenceKind, query: URLSearchParams, signal: AbortSignal) =>
+  pipelineRequest<{ items: MarketJobReference[]; total: number }>(`market-jobs/references/${kind}?${query}`, "GET", undefined, signal)
+export const createMarketJobReference = (kind: MarketJobReferenceKind, name: string, value?: string) =>
+  pipelineRequest<MarketJobReference>(`market-jobs/references/${kind}`, "POST", { name, value })
+export const updateMarketJobReference = (kind: MarketJobReferenceKind, value: string, name: string) =>
+  pipelineRequest<MarketJobReference>(`market-jobs/references/${kind}?${new URLSearchParams({ value })}`, "PUT", { name })
+export async function deleteMarketJobReference(kind: MarketJobReferenceKind, value: string): Promise<void> {
+  const response = await request(`/api/market-jobs/references/${kind}?${new URLSearchParams({ value })}`, { method: "DELETE" })
+  if (!response.ok) await throwApiError(response)
+}
+
+export const fetchMarketJobCategoryCrawl = (signal?: AbortSignal) =>
+  pipelineRequest<MarketJobCategoryCrawl>("market-jobs/category-crawl", "GET", undefined, signal)
+export const startMarketJobCategoryCrawl = (category: string) =>
+  pipelineRequest<MarketJobCategoryCrawl>("market-jobs/category-crawl", "POST", { category })
+export const fetchMarketJobAds = (query: URLSearchParams, signal?: AbortSignal) =>
+  pipelineRequest<{ items: MarketJobAd[]; total: number }>(`market-jobs?${query}`, "GET", undefined, signal)
+
+export type JobMatch = Pick<MarketJobAd, "source" | "source_id" | "title" | "company" | "location" | "salary" | "published_on" | "url"> & {
+  score: number
+  matched_skills: string[]
+  title_matched: boolean
+  related_fields?: string[]
+}
+
+export interface JobMatches {
+  items: JobMatch[]
+  catalog_empty: boolean
+  report: ResumeReport
+}
+
+export interface ResumeSectionScore {
+  name: string
+  score: number
+  status: "strong" | "needs_work" | "missing"
+  feedback: string
+}
+
+export interface ResumeStrength {
+  section_index: number
+  title: string
+  evidence: string
+  value: string
+}
+
+export interface ResumeWeakness {
+  section_index: number
+  title: string
+  issue: string
+  action: string
+}
+
+export interface ResumeReport {
+  overall_score: number
+  strengths: string[]
+  weaknesses: string[]
+  sections: ResumeSectionScore[]
+  strength_details?: ResumeStrength[]
+  weakness_details?: ResumeWeakness[]
+}
+
+export interface ResumeEnhancement {
+  language: "fa" | "en"
+  full_name: string
+  headline: string
+  email: string
+  phone: string
+  location: string
+  website: string
+  summary: string
+  skills: string[]
+  work: { title: string; company: string; start: string; end: string; current: boolean; description: string }[]
+  education: { degree: string; field: string; institution: string; year: string }[]
+}
+
+export async function findJobMatches(file: File): Promise<JobMatches> {
+  const body = new FormData()
+  body.append("file", file)
+  const res = await request("/api/job-seeker/job-matches", { method: "POST", body })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as JobMatches
+}
+
+export async function improveResume(file: File, weaknesses: ResumeWeakness[]): Promise<ResumeEnhancement> {
+  const body = new FormData()
+  body.append("file", file)
+  body.append("weaknesses", JSON.stringify(weaknesses))
+  const res = await request("/api/job-seeker/improve-resume", { method: "POST", body })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as ResumeEnhancement
+}
+
 export const createRole = (title: string, owner_id: string | null, details: RoleDetails) => pipelineRequest<PipelineRole>("roles", "POST", { title, owner_id, details })
 export const editRole = (id: string, changes: Partial<Pick<PipelineRole, "title" | "status" | "owner_id" | "details">>) => pipelineRequest<PipelineRole>(`roles/${id}`, "PATCH", changes)
 export async function deleteRole(id: string): Promise<void> {
