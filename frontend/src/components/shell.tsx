@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
-import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, ChevronLeft, ClipboardList, Columns3, FileText, FolderOpen, Inbox, Leaf, Link2, LogOut, MapPin, Menu, MessagesSquare, Newspaper, Sparkles, Tags, Users, type LucideIcon } from "lucide-react"
+import { ArrowLeft, BriefcaseBusiness, Building2, CalendarDays, ChevronLeft, ClipboardList, Columns3, FileText, FolderOpen, Inbox, Leaf, Link2, LogOut, MapPin, Menu, MessagesSquare, Newspaper, Sparkles, Star, Tags, Users, type LucideIcon } from "lucide-react"
 import { useAuth } from "@/auth"
 import { NotificationBell } from "@/components/notification-bell"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -35,9 +35,10 @@ const jobSeekerGroup: NavigationGroup = {
 
 const hrNavigationGroups: NavigationGroup[] = [
   { label: "استخدام و جذب", links: [
-    { path: "/board", title: "برد استخدام", icon: Columns3 },
-    { path: "/roles", title: "فرصت‌های شغلی", icon: BriefcaseBusiness },
+    { path: "/board", title: "برد جذب", icon: Columns3 },
+//     { path: "/roles", title: "فرصت‌های شغلی", icon: BriefcaseBusiness },
     { path: "/employer-jobs", title: "آگهی‌های من", icon: FolderOpen },
+    { path: "/selected-jobs", title: "افراد منتخب", icon: Star },
     { path: "/market-jobs", title: "جمع‌آوری آگهی", icon: Newspaper },
     { path: "/rankings", title: "تطابق کاندیداها", icon: Sparkles },
   ] },

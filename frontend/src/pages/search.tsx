@@ -145,7 +145,7 @@ export function SearchPage() {
     <header className="page-heading">
       <div><h1>همکار بعدی تیم را پیدا کنید</h1><p>در تمام بانک کاندیداها، با نام، مهارت یا تجربه جست‌وجو کنید.</p></div>
       <div className="heading-actions">
-        <Button variant="outline" render={<Link to="/board" />} nativeButton={false}><Columns3 data-icon="inline-start" />برد استخدام</Button>
+        <Button variant="outline" render={<Link to="/board" />} nativeButton={false}><Columns3 data-icon="inline-start" />برد جذب</Button>
         <Button render={<Link to="/upload" />} nativeButton={false}><Upload data-icon="inline-start" />افزودن رزومه</Button>
       </div>
     </header>
@@ -199,7 +199,7 @@ export function SearchPage() {
       {!started && <div className="search-idle">
         <h2 className="section-heading">فضای کار استخدام، یک‌جا در دسترس شما</h2>
         <div className="workspace-shortcuts">
-          {[{ path: "/candidates", title: "بانک کاندیداها", description: "پروفایل‌ها، مهارت‌ها و سابقه هر فرد", icon: Users }, { path: "/roles", title: "فرصت‌های شغلی", description: "مدیریت فرصت‌ها و پیگیری مسیر جذب", icon: BriefcaseBusiness }, { path: "/review", title: "صف بازبینی", description: "بررسی رزومه‌های نیازمند توجه شما", icon: Inbox }].map(({ path, title, description, icon: Icon }) => <Link key={path} to={path} className="workspace-shortcut"><span className="shortcut-icon"><Icon /></span><div><strong>{title}</strong><p>{description}</p></div><ArrowLeft aria-hidden="true" /></Link>)}
+          {[{ path: "/candidates", title: "بانک کاندیداها", description: "پروفایل‌ها، مهارت‌ها و سابقه هر فرد", icon: Users }, /* { path: "/roles", title: "فرصت‌های شغلی", description: "مدیریت فرصت‌ها و پیگیری مسیر جذب", icon: BriefcaseBusiness }, */ { path: "/review", title: "صف بازبینی", description: "بررسی رزومه‌های نیازمند توجه شما", icon: Inbox }].map(({ path, title, description, icon: Icon }) => <Link key={path} to={path} className="workspace-shortcut"><span className="shortcut-icon"><Icon /></span><div><strong>{title}</strong><p>{description}</p></div><ArrowLeft aria-hidden="true" /></Link>)}
         </div>
         <div className="search-guidance"><Lightbulb aria-hidden="true" /><div><strong>یک جست‌وجوی خوب، از توضیح روشن شروع می‌شود.</strong><p>مهارت، عنوان شغلی یا تجربه موردنیاز را بنویسید. بعد از جست‌وجو می‌توانید شرط‌ها را ببینید و ویرایش کنید. بررسی نهایی و تصمیم استخدام با شماست.</p></div></div>
       </div>}

@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
-from uuid import UUID
+from uuid import UUID, uuid5
 from zipfile import ZipFile
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -37,9 +37,12 @@ from app.employer_job_requirements import (
 )
 from app.employer_resume_ranking import score_resumes
 from app.market_job_models import MarketJobAd
-from app.models import ParseJobStatus, ResumeFile
+from app.models import OrgActivity, ParseJobStatus, ResumeFile, Role
 from app.parsing.llm import ResumeExtractor, get_extractor
+from app.pipeline import AddApplication, place_application
+from app.profiles import attach_profile, lock_org
 from app.resumes import SessionDep, latest_resume_jobs
+from app.review import blocked
 from app.routes import UploadOutcome, ingest_resume
 from app.tenancy import TenantContextDep
 
@@ -549,3 +552,72 @@ async def ingest_employer_resume(
     owner = owner_directory(ctx.org.id, ctx.user.id)
     name, data = await asyncio.to_thread(read_employer_pdf, owner, source, job_id, resume_id)
     return await ingest_resume(ctx, session, extractor, data, name, max_bytes=PDF_LIMIT)
+
+
+@router.post("/{source}/{job_id}/resumes/{resume_id}/board")
+async def add_employer_resume_to_board(
+    source: str,
+    job_id: str,
+    resume_id: str,
+    ctx: TenantContextDep,
+    session: SessionDep,
+    response: Response,
+) -> dict:
+    response.headers.update(NO_STORE)
+    owner = owner_directory(ctx.org.id, ctx.user.id)
+    _, job = await asyncio.to_thread(get_job, owner, source, job_id)
+    selected = next((resume for resume in job.resumes if resume.id == resume_id), None)
+    if selected is None:
+        raise HTTPException(404, "EMPLOYER_RESUME_NOT_FOUND")
+
+    # The resume id is the SHA-256 of the file registered in this organization.
+    await lock_org(session, ctx.org.id)
+    file = await session.scalar(
+        select(ResumeFile).where(
+            ResumeFile.org_id == ctx.org.id, ResumeFile.sha256 == resume_id
+        )
+    )
+    if file is None:
+        raise HTTPException(422, "EMPLOYER_RESUME_NEEDS_REVIEW")
+    latest = (await latest_resume_jobs(session, [file.id])).get(file.id)
+    if latest and blocked(latest):
+        raise HTTPException(409, "DOCUMENT_QUARANTINED")
+    if (
+        latest is None
+        or latest.status in {ParseJobStatus.PENDING, ParseJobStatus.NOT_A_RESUME}
+        or (latest.reason or "").startswith("human_dismissed")
+    ):
+        raise HTTPException(422, "EMPLOYER_RESUME_NEEDS_REVIEW")
+
+    candidate_id = file.candidate_id
+    if candidate_id is None:
+        # A manual selection needs a card even when parsing didn't yield a name.
+        # Leave the parse job in review; never match candidates by filename.
+        label = re.sub(
+            r"(?:^|[_ -])jobvision[_ -](?:persian[_ -]|english[_ -])?resume$",
+            "",
+            Path(selected.name).stem,
+            flags=re.IGNORECASE,
+        ).strip()
+        profile = {"contact": {"full_name": label or selected.name}}
+        candidate = await attach_profile(session, file, profile, ctx.user.id)
+        candidate_id = candidate.id
+
+    # One board destination per source ad, including ads with identical titles.
+    role_id = uuid5(ctx.org.id, f"employer-jobs/{source}/{job_id}")
+    role = await session.scalar(select(Role).where(Role.org_id == ctx.org.id, Role.id == role_id))
+    if role is None:
+        role = Role(id=role_id, org_id=ctx.org.id, title=job.title, status="open")
+        session.add(role)
+        await session.flush()
+        session.add(
+            OrgActivity(
+                org_id=ctx.org.id,
+                actor_user_id=ctx.user.id,
+                event_type="role_created",
+                data={"role_id": str(role.id)},
+            )
+        )
+    return await place_application(
+        role, AddApplication(candidate_id=candidate_id), ctx, session, reopen=False
+    )

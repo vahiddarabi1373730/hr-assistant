@@ -27,7 +27,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { ProfileEditor } from "@/components/profile-editor"
-import { AddToRoleButton } from "@/components/pipeline-controls"
+// import { AddToRoleButton } from "@/components/pipeline-controls"
 import { SummaryFacts } from "@/components/summary-facts"
 import { NotesPanel } from "@/components/notes-panel"
 import {
@@ -298,7 +298,7 @@ export function CandidatePage() {
               </Button>
             )}
           </Stack>
-          <Box sx={{ mb: 3 }}><AddToRoleButton candidateId={id} onAdded={() => void load().catch(cause => setError(persianError(cause)))} /></Box>
+          {/* <Box sx={{ mb: 3 }}><AddToRoleButton candidateId={id} onAdded={() => void load().catch(cause => setError(persianError(cause)))} /></Box> */}
           {data.new_resume_received && (
             <Alert
               severity="info"
@@ -621,7 +621,7 @@ export function CandidatePage() {
                         sx={{ p: 2 }}
                         key={application.id}
                       >
-                        <Button component={Link} to={`/roles/${application.role_id}`} sx={{ fontWeight: 650 }}>
+                        <Button component={Link} /* to={`/roles/${application.role_id}`} */ to="/board" sx={{ fontWeight: 650 }}>
                           {application.role_title}
                         </Button>
                         <Button component={Link} to={`/candidates/${id}?tab=notes&application=${application.id}`} size="small">یادداشت‌های این درخواست</Button>

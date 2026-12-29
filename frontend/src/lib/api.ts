@@ -184,6 +184,7 @@ const PERSIAN_ERRORS: Record<string, string> = {
   ROLE_MATCHING_UNAVAILABLE: "مقایسهٔ رزومه با فرصت شغلی در دسترس نیست؛ دوباره تلاش کنید.",
   EMPLOYER_NO_RESUMES: "هنوز فایل رزومه‌ای برای تحلیل دریافت نشده است.",
   EMPLOYER_JOB_NOT_FOUND: "آگهی در حساب شما پیدا نشد.",
+  EMPLOYER_RESUME_NEEDS_REVIEW: "این فایل هنوز آمادهٔ افزودن به برد نیست. وضعیت آن را در «صف بازبینی» بررسی کنید.",
   EMPLOYER_RESUME_NOT_FOUND: "فایل رزومهٔ آگهی پیدا نشد.",
   EMPLOYER_RANKING_IN_PROGRESS: "تحلیل رزومه‌های این آگهی در جریان است.",
   ROLE_TITLE_REQUIRED: "عنوان فرصت شغلی را وارد کنید.",
@@ -459,6 +460,15 @@ export async function ingestEmployerResume(
   const result = await res.json() as UploadResult
   window.dispatchEvent(new Event("ingestion-changed"))
   return result
+}
+
+export async function addEmployerResumeToBoard(job: EmployerJobInfo, resumeId: string, organizationId: string) {
+  const res = await request(`${employerJobPath(job.source, job.id)}/resumes/${encodeURIComponent(resumeId)}/board`, {
+    method: "POST",
+    headers: { "X-Organization-ID": organizationId },
+  })
+  if (!res.ok) await throwApiError(res)
+  return await res.json() as { id: string }
 }
 
 export async function downloadEmployerResume(job: EmployerJobInfo, resume: EmployerResume) {

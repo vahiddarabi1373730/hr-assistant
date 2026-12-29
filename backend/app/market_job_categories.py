@@ -368,15 +368,7 @@ async def get_category_crawl(ctx: TenantContextDep, session: SessionDep) -> Cate
     return await category_status(session, ctx.org.id)
 
 
-@router.post("/category-crawl", status_code=202)
-async def start_category_crawl(
-    body: CategoryRequest,
-    tasks: BackgroundTasks,
-    ctx: TenantContextDep,
-    session: SessionDep,
-) -> CategoryStatus:
-    org_id = ctx.org.id
-    category = body.category.strip()
+async def prepare_category(session: AsyncSession, org_id: uuid.UUID, category: str) -> uuid.UUID:
     reference = await session.get(MarketJobReference, (org_id, "categories", category))
     if reference and reference.hidden:
         raise HTTPException(422, "MARKET_JOB_CATEGORY_INVALID")
@@ -395,7 +387,42 @@ async def start_category_crawl(
         url = catalog.get(category)
         if url is None:
             raise HTTPException(422, "MARKET_JOB_CATEGORY_INVALID")
-    lease = await claim_category(session, org_id, category, url)
+    return await claim_category(session, org_id, category, url)
+
+
+async def refresh_market_jobs(org_id: uuid.UUID) -> None:
+    """Refresh the last category chosen by this organization, or resume its checkpoint."""
+    async with async_session_factory.begin() as session:
+        await set_current_org(session, org_id)
+        crawl = await session.scalar(
+            select(Crawl)
+            .where(
+                Crawl.org_id == org_id,
+                Crawl.updated_at <= datetime.now(UTC) - timedelta(hours=2),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        if crawl is None:
+            return
+        try:
+            lease = await prepare_category(session, org_id, crawl.category)
+        except HTTPException as error:
+            if error.status_code == 422:
+                return
+            raise
+    await collect_category(org_id, lease)
+
+
+@router.post("/category-crawl", status_code=202)
+async def start_category_crawl(
+    body: CategoryRequest,
+    tasks: BackgroundTasks,
+    ctx: TenantContextDep,
+    session: SessionDep,
+) -> CategoryStatus:
+    org_id = ctx.org.id
+    category = body.category.strip()
+    lease = await prepare_category(session, org_id, category)
     status = await category_status(session, org_id)
     await session.commit()
     tasks.add_task(collect_category, org_id, lease)

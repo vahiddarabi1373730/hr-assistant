@@ -15,6 +15,7 @@ from app.events import public_router as event_rsvp_router
 from app.events import router as events_router
 from app.inbound import inbound_router
 from app.interviews import router as interviews_router
+from app.job_refresh import run_job_refreshes_forever
 from app.job_seeker_matches import router as job_seeker_matches_router
 from app.market_job_categories import router as market_job_categories_router
 from app.market_job_references import router as market_job_references_router
@@ -41,12 +42,16 @@ async def lifespan(_: FastAPI):
     worker = asyncio.create_task(run_worker_forever(async_session_factory, await get_extractor()))
     event_reminders = asyncio.create_task(run_event_reminders_forever(async_session_factory))
     people_reminders = asyncio.create_task(run_people_reminders_forever(async_session_factory))
+    job_refreshes = asyncio.create_task(run_job_refreshes_forever(async_session_factory))
     try:
         yield
     finally:
         worker.cancel()
         event_reminders.cancel()
         people_reminders.cancel()
+        job_refreshes.cancel()
+        with suppress(asyncio.CancelledError):
+            await job_refreshes
         with suppress(asyncio.CancelledError):
             await worker
         with suppress(asyncio.CancelledError):

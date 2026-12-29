@@ -24,7 +24,7 @@ const CandidatePage = lazy(() =>
 const ReviewPage = lazy(() => import("@/pages/review").then(module => ({ default: module.ReviewPage })))
 const IngestionSettingsPage = lazy(() => import("@/pages/ingestion-settings").then(module => ({ default: module.IngestionSettingsPage })))
 const PipelinePage = lazy(() => import("@/pages/pipeline").then(module => ({ default: module.PipelinePage })))
-const RolesPage = lazy(() => import("@/pages/roles").then(module => ({ default: module.RolesPage })))
+// const RolesPage = lazy(() => import("@/pages/roles").then(module => ({ default: module.RolesPage })))
 const MarketJobsPage = lazy(() => import("@/pages/market-jobs").then(module => ({ default: module.MarketJobsPage })))
 const MarketJobReferencesPage = lazy(() => import("@/pages/market-job-references").then(module => ({ default: module.MarketJobReferencesPage })))
 const EmployerJobsPage = lazy(() => import("@/pages/employer-jobs").then(module => ({ default: module.EmployerJobsPage })))
@@ -109,14 +109,16 @@ export default function App() {
           <Route path="/events/:eventId" element={<EventDetailPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/board" element={<PipelinePage />} />
-          <Route path="/roles" element={<RolesPage />} />
-          <Route path="/roles/:roleId" element={<PipelinePage />} />
+          {/* <Route path="/roles" element={<RolesPage />} /> */}
+          {/* <Route path="/roles/:roleId" element={<PipelinePage />} /> */}
           <Route path="/market-jobs" element={<MarketJobsPage />} />
           <Route path="/market-job-categories" element={<MarketJobReferencesPage kind="categories" />} />
           <Route path="/market-job-sources" element={<MarketJobReferencesPage kind="sources" />} />
           <Route path="/market-job-cities" element={<MarketJobReferencesPage kind="cities" />} />
           <Route path="/employer-jobs" element={<EmployerJobsPage />} />
           <Route path="/employer-jobs/:source/:jobId" element={<EmployerJobsPage />} />
+          <Route path="/selected-jobs" element={<EmployerJobsPage selectedOnly />} />
+          <Route path="/selected-jobs/:source/:jobId" element={<EmployerJobsPage selectedOnly />} />
           <Route path="/rankings" element={<RoleRankingsPage />} />
           <Route path="/review" element={<ReviewPage />} />
           <Route path="/settings/ingestion" element={<IngestionSettingsPage />} />

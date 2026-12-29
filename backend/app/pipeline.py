@@ -646,6 +646,11 @@ async def add_application(
     # Same lock as identity Merge: an add cannot race a candidate's deletion/coalescing.
     await lock_org(session, ctx.org.id)
     role = await role_for(session, ctx.org.id, role_id)
+    return await place_application(role, data, ctx, session, reopen=True)
+
+
+async def place_application(role, data: AddApplication, ctx, session, *, reopen: bool) -> dict:
+    """Caller holds the organization lock until the application is committed."""
     if role.status != "open":
         raise HTTPException(409, "ROLE_NOT_OPEN")
     if not await session.scalar(
@@ -683,7 +688,7 @@ async def add_application(
         application_event(
             session, application, "application_added", ctx.user.id, stage_id=str(sourced.id)
         )
-    else:
+    elif reopen:
         current = await stage_for(session, ctx.org.id, application.stage_id)
         if current.kind in ENDING_KINDS:
             old_stage = application.stage_id

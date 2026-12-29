@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, /* useNavigate, useParams, */ useSearchParams } from "react-router"
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions,
   DialogContent, DialogTitle, Divider, MenuItem, Paper, Stack, TextField, Typography,
 } from "@/components/ui-compat"
 import { RefreshCw } from "lucide-react"
-import { CreateRoleDialog, OwnerBadge, OwnerSelect, RoleCandidateRanking } from "@/components/pipeline-controls"
-import { CandidatePicker } from "@/components/candidate-picker"
+import { /* CreateRoleDialog, */ OwnerBadge, OwnerSelect /*, RoleCandidateRanking */ } from "@/components/pipeline-controls"
+// import { CandidatePicker } from "@/components/candidate-picker"
 import { HR_Filters, type FilterField } from "@/components/hr-filters"
 import { InterviewSchedulerDialog } from "@/components/interview-scheduler-dialog"
-import { ownerLabel, roleStatusLabels } from "@/lib/pipeline"
+import { ownerLabel /*, roleStatusLabels */ } from "@/lib/pipeline"
 import {
-  addToRole, assignApplication, deleteApplication, editRole, fetchApplication, fetchCandidates,
+  /* addToRole, */ assignApplication, deleteApplication, /* editRole, */ fetchApplication, /* fetchCandidates, */
   fetchPipelineBoard, fetchPipelineOwners, moveApplication, persianError,
-  type ApplicationEvent, type CandidateSummary, type PipelineApplication,
+  type ApplicationEvent, /* type CandidateSummary, */ type PipelineApplication,
   type PipelineBoard, type PipelineOwner,
 } from "@/lib/api"
 import { formatJalali } from "@/lib/jalali"
@@ -28,14 +28,16 @@ const eventLabels: Record<string, string> = {
 }
 
 export function PipelinePage() {
-  const { roleId } = useParams()
+//   const { roleId } = useParams()
+  const { state } = useLocation()
+  const selectedApplicationId = state?.applicationId
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
+//   const navigate = useNavigate()
   const [data, setData] = useState<PipelineBoard | null>(null)
   const [owners, setOwners] = useState<PipelineOwner[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [creating, setCreating] = useState(false)
+//   const [creating, setCreating] = useState(false)
   const [expanded, setExpanded] = useState<string[]>([])
   const [dragging, setDragging] = useState<string | null>(null)
   const [moving, setMoving] = useState<PipelineApplication | null>(null)
@@ -45,20 +47,20 @@ export function PipelinePage() {
   const [inspecting, setInspecting] = useState<PipelineApplication | null>(null)
   const [events, setEvents] = useState<ApplicationEvent[] | null>(null)
   const [historyError, setHistoryError] = useState<string | null>(null)
-  const [sourcing, setSourcing] = useState(false)
+//   const [sourcing, setSourcing] = useState(false)
   const [scheduling, setScheduling] = useState<PipelineApplication | null>(null)
   const [deleting, setDeleting] = useState<PipelineApplication | null>(null)
   const [deletionError, setDeletionError] = useState<string | null>(null)
-  const [candidates, setCandidates] = useState<CandidateSummary[] | null>(null)
-  const [candidateId, setCandidateId] = useState("")
-  const [sourceRole, setSourceRole] = useState("")
-  const [sourceOwner, setSourceOwner] = useState<string | null>(null)
-  const [candidateSearch, setCandidateSearch] = useState("")
-  const [roleTitleDraft, setRoleTitleDraft] = useState<{ id: string; value: string } | null>(null)
+//   const [candidates, setCandidates] = useState<CandidateSummary[] | null>(null)
+//   const [candidateId, setCandidateId] = useState("")
+//   const [sourceRole, setSourceRole] = useState("")
+//   const [sourceOwner, setSourceOwner] = useState<string | null>(null)
+//   const [candidateSearch, setCandidateSearch] = useState("")
+//   const [roleTitleDraft, setRoleTitleDraft] = useState<{ id: string; value: string } | null>(null)
   const ownerFilter = params.get("owner") ?? "all"
-  const roleFilter = roleId ?? params.get("role") ?? "all"
-  const selectedRole = data?.roles.find(role => role.id === roleId)
-  const roleTitle = roleTitleDraft?.id === selectedRole?.id ? roleTitleDraft?.value ?? "" : selectedRole?.title ?? ""
+//   const roleFilter = roleId ?? params.get("role") ?? "all"
+//   const selectedRole = data?.roles.find(role => role.id === roleId)
+//   const roleTitle = roleTitleDraft?.id === selectedRole?.id ? roleTitleDraft?.value ?? "" : selectedRole?.title ?? ""
   const load = useCallback(async (signal?: AbortSignal) => {
     const [board, people] = await Promise.all([fetchPipelineBoard(signal), fetchPipelineOwners(signal)])
     if (!signal?.aborted) { setData(board); setOwners(people.items) }
@@ -76,7 +78,7 @@ export function PipelinePage() {
     }).catch(cause => { if (!controller.signal.aborted) setHistoryError(persianError(cause)) })
     return () => controller.abort()
   }, [inspecting])
-  useEffect(() => {
+/*   useEffect(() => {
     if (!sourcing || candidateSearch.trim().length < 2) {
       setCandidates(null)
       return
@@ -90,7 +92,12 @@ export function PipelinePage() {
       })
     }, 250)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [candidateSearch, sourcing])
+  }, [candidateSearch, sourcing]) */
+  useEffect(() => {
+    if (data && selectedApplicationId) {
+      document.getElementById(`application-${selectedApplicationId}`)?.scrollIntoView({ block: "nearest", inline: "center" })
+    }
+  }, [data, selectedApplicationId])
   async function mutate(action: () => Promise<unknown>, done?: () => void) {
     setBusy(true); setError(null)
     try { await action(); await load(); done?.() }
@@ -124,15 +131,15 @@ export function PipelinePage() {
     setParams(next)
   }
   const applications = (data?.applications ?? []).filter(application =>
-    (roleFilter === "all" || application.role_id === roleFilter) &&
+//     (roleFilter === "all" || application.role_id === roleFilter) &&
     (ownerFilter === "all" || (ownerFilter === "unassigned" ? !application.owner_id : application.owner_id === ownerFilter)))
-  const openRoles = (data?.roles ?? []).filter(role => role.status === "open")
+//   const openRoles = (data?.roles ?? []).filter(role => role.status === "open")
   const ending = (data?.stages ?? []).filter(stage => ["rejected", "withdrawn"].includes(stage.kind))
   const live = (data?.stages ?? []).filter(stage => !["rejected", "withdrawn"].includes(stage.kind))
   const destinationStage = data?.stages.find(stage => stage.id === destination)
-  const candidateList = candidates ?? []
+//   const candidateList = candidates ?? []
   const boardFilters: FilterField[] = []
-  if (!roleId) boardFilters.push({
+/*   if (!roleId) boardFilters.push({
     id: "role", type: "select", label: "فرصت شغلی", className: "sm:min-w-[230px]",
     props: {
       native: true, value: roleFilter, onChange: event => setFilter("role", event.target.value),
@@ -140,7 +147,7 @@ export function PipelinePage() {
         value: role.id, label: `${role.title} · ${roleStatusLabels[role.status]}`,
       }))],
     },
-  })
+  }) */
   boardFilters.push({
     id: "owner", type: "select", label: "مسئول درخواست", className: "sm:min-w-[230px]",
     props: {
@@ -154,19 +161,19 @@ export function PipelinePage() {
 
   return <>
     <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", mb: 3 }}>
-     <Typography variant="h4">{roleId ? selectedRole?.title ?? "فرصت شغلی" : "برد استخدام"}</Typography>
+     <Typography variant="h4">{/* {roleId ? selectedRole?.title ?? "فرصت شغلی" : "برد استخدام"} */}برد جذب</Typography>
       <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-        <Button component={Link} to="/roles" variant="outlined">فرصت‌های شغلی</Button>
+{/*         <Button component={Link} to="/roles" variant="outlined">فرصت‌های شغلی</Button>
         <Button variant="outlined" onClick={() => setCreating(true)}>فرصت جدید</Button>
         <Button variant="contained" disabled={!openRoles.length} onClick={() => {
           setSourceRole(selectedRole?.status === "open" ? selectedRole.id : openRoles[0]?.id ?? ""); setCandidateId(""); setCandidateSearch(""); setCandidates(null); setSourcing(true)
-        }}>افزودن کاندیدا</Button>
+        }}>افزودن کاندیدا</Button> */}
         <Button variant="outlined" disabled={busy} startIcon={<RefreshCw />} onClick={() => void mutate(() => load())}>تازه‌سازی</Button>
       </Stack>
     </Stack>
     {error && <Alert severity="error" sx={{ mb: 2 }} action={<Button disabled={busy} startIcon={<RefreshCw />} onClick={() => void mutate(() => load())}>تازه‌سازی</Button>}>{error}</Alert>}
     {!data && !error && <CircularProgress aria-label="بارگذاری برد" />}
-    {data && roleId && !selectedRole && <Alert severity="warning">این فرصت شغلی در سازمان شما پیدا نشد. <Button component={Link} to="/board">همهٔ فرصت‌ها</Button></Alert>}
+{/*     {data && roleId && !selectedRole && <Alert severity="warning">این فرصت شغلی در سازمان شما پیدا نشد. <Button component={Link} to="/board">همهٔ فرصت‌ها</Button></Alert>}
     {selectedRole && <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
       <Stack direction={{ xs: "column", lg: "row" }} spacing={2} sx={{ alignItems: { lg: "center" } }}>
         <Chip label={roleStatusLabels[selectedRole.status]} color={selectedRole.status === "open" ? "success" : "default"} />
@@ -178,16 +185,17 @@ export function PipelinePage() {
       </Stack>
       {selectedRole.status === "draft" && <Typography color="text.secondary" sx={{ mt: 2, fontSize: 12 }}>این فرصت هنوز پیش‌نویس است؛ برای افزودن کاندیدا آن را باز کنید.</Typography>}
     </Paper>}
-    {selectedRole && <RoleCandidateRanking key={selectedRole.id} roleId={selectedRole.id} />}
+    {selectedRole && <RoleCandidateRanking key={selectedRole.id} roleId={selectedRole.id} />} */}
     {data && <>
-      {!data.roles.length && <Alert severity="info" sx={{ mb: 3 }}>برای شروع، یک فرصت شغلی بسازید و آن را باز کنید. کاندیداهای بانک تا زمان افزودن به فرصت، روی برد قرار نمی‌گیرند.</Alert>}
+{/*       {!data.roles.length && <Alert severity="info" sx={{ mb: 3 }}>برای شروع، یک فرصت شغلی بسازید و آن را باز کنید. کاندیداهای بانک تا زمان افزودن به فرصت، روی برد قرار نمی‌گیرند.</Alert>} */}
       <HR_Filters className="mb-3 gap-4 sm:flex sm:flex-row" config={boardFilters} />
       {/* Keep the stage order RTL independently of the surrounding page direction. */}
       <Box sx={{ overflowX: "auto", pb: 2 }} aria-label="ستون‌های مراحل استخدام">
         <Box style={{ direction: "rtl" }} sx={{ display: "flex", flexDirection: "row", gap: 2, alignItems: "stretch", height: 460 }}>
           {[...ending, ...live].map(stage => {
-            const collapsed = ending.some(item => item.id === stage.id) && !expanded.includes(stage.id)
             const cards = applications.filter(application => application.stage_id === stage.id)
+            const collapsed = ending.some(item => item.id === stage.id) && !expanded.includes(stage.id) &&
+              !cards.some(card => card.id === selectedApplicationId)
             return <Paper key={stage.id} variant="outlined" dir="rtl" onDragOver={event => { if (dragging) event.preventDefault() }}
               onDrop={event => {
                 event.preventDefault()
@@ -208,7 +216,10 @@ export function PipelinePage() {
               </Box>
               {!collapsed && <Stack spacing={1.5} sx={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", p: 1.5 }}>
                 {!cards.length && <Typography color="text.secondary" sx={{ p: 1, fontSize: 12 }}>درخواستی در این مرحله نیست.</Typography>}
-                {cards.map(application => <Paper key={application.id} className="pipeline-application-card" variant="outlined" draggable={!busy}
+                {cards.map(application => <Paper key={application.id} className="pipeline-application-card"
+                  id={`application-${application.id}`}
+                  data-selected={selectedApplicationId === application.id || undefined}
+                  variant="outlined" draggable={!busy}
                   onDragStart={event => { event.dataTransfer.setData("application-id", application.id); event.dataTransfer.effectAllowed = "move"; setDragging(application.id) }}
                   onDragEnd={() => setDragging(null)} sx={{ p: 2, bgcolor: "background.paper", borderInlineStart: "3px solid", borderInlineStartColor: application.owner_id ? "primary.main" : "#aab6c5", overflowWrap: "anywhere" }}>
                   <Link className="pipeline-card-link" to={`/candidates/${application.candidate_id}`} dir="auto">{application.full_name}</Link>
@@ -238,7 +249,8 @@ export function PipelinePage() {
         </Box>
       </Box>
     </>}
-    <CreateRoleDialog open={creating} onClose={() => setCreating(false)} owners={owners} onCreated={role => { setCreating(false); void load(); navigate(`/roles/${role.id}`) }} />
+{/*     <CreateRoleDialog open={creating} onClose={() => setCreating(false)} owners={owners} onCreated={role => { setCreating(false); void load(); navigate(`/roles/${role.id}`) }} /> */}
+
     <InterviewSchedulerDialog applicationId={scheduling?.id ?? null} candidateName={scheduling?.full_name ?? ""} open={Boolean(scheduling)} onClose={() => setScheduling(null)} />
     <Dialog open={Boolean(moving)} onClose={busy ? undefined : () => setMoving(null)} fullWidth maxWidth="sm">
       <DialogTitle>جابه‌جایی {moving?.full_name}</DialogTitle>
@@ -298,7 +310,7 @@ export function PipelinePage() {
         </Button>
       </DialogActions>
     </Dialog>
-    <Dialog open={sourcing} onClose={busy ? undefined : () => setSourcing(false)} fullWidth maxWidth="sm">
+{/*     <Dialog open={sourcing} onClose={busy ? undefined : () => setSourcing(false)} fullWidth maxWidth="sm">
       <DialogTitle>افزودن کاندیدا از بانک</DialogTitle>
       <DialogContent><Stack spacing={3} sx={{ pt: 1 }}>
         {error && <Alert severity="error">{error}</Alert>}
@@ -314,6 +326,6 @@ export function PipelinePage() {
       <DialogActions sx={{ p: 3 }}><Button disabled={busy} onClick={() => setSourcing(false)}>انصراف</Button>
         <Button variant="contained" disabled={busy || !sourceRole || !candidateId} onClick={() => void mutate(() => addToRole(sourceRole, candidateId, sourceOwner), () => setSourcing(false))}>{busy ? "در حال ثبت…" : "افزودن یا بازگشایی"}</Button>
       </DialogActions>
-    </Dialog>
+    </Dialog> */}
   </>
 }

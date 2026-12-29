@@ -91,11 +91,12 @@ def read_job_info(page: Page) -> EmployerJobInfo:
     )
 
 
-def collect_ads(page: Page, owner: Path) -> list[EmployerJobInfo]:
+def collect_ads(page: Page, owner: Path, *, headless: bool = False) -> list[EmployerJobInfo]:
     page.goto(listings_url(1), wait_until="domcontentloaded")
     print("Waiting for the employer jobs list in Chrome", flush=True)
-    all_jobs = page.get_by_role("link", name=TOTAL_JOBS).first
-    all_jobs.wait_for(timeout=240_000)
+    # The panel renders the total as a navigation tab without a link role.
+    all_jobs = page.get_by_text(TOTAL_JOBS).first
+    all_jobs.wait_for(timeout=30_000 if headless else 240_000)
     expected = parse_count(TOTAL_JOBS.search(all_jobs.inner_text())[1])
     if expected and not page.url.startswith(listings_url(1)):
         page.goto(listings_url(1), wait_until="domcontentloaded")
@@ -358,12 +359,27 @@ def main() -> None:
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--ads-only", action="store_true")
     scope.add_argument("--job-id")
+    parser.add_argument(
+        "--headless", action="store_true", help="Refresh ads with an existing login"
+    )
     options = parser.parse_args()
+    if options.headless and not options.ads_only:
+        parser.error("--headless requires --ads-only")
     owner = options.owner_directory or asyncio.run(
         find_owner(options.owner_email, options.org_slug)
     )
     if options.job_id:
         collect_one(owner, options.job_id)
+        return
+    if options.ads_only:
+        profile = owner / ".jobvision-browser"
+        if options.headless and not profile.is_dir():
+            raise SystemExit("Jobvision requires an initial interactive sign-in")
+        with sync_playwright() as playwright, playwright.chromium.launch_persistent_context(
+            profile, channel="chrome", chromium_sandbox=True, headless=options.headless
+        ) as browser:
+            ads = collect_ads(browser.pages[0], owner, headless=options.headless)
+        print(f"Verified {len(ads)} employer ads", flush=True)
         return
     failures = []
     with sync_playwright() as playwright, TemporaryDirectory() as work:
@@ -371,15 +387,14 @@ def main() -> None:
         try:
             page = browser.new_page(accept_downloads=True)
             ads = collect_ads(page, owner)
-            if not options.ads_only:
-                for job in ads:
-                    try:
-                        collect_resumes(page, owner, job, Path(work))
-                    except Exception as error:
-                        failures.append(job.id)
-                        print(
-                            f"Ad {job.id}: incomplete export ({type(error).__name__})", flush=True
-                        )
+            for job in ads:
+                try:
+                    collect_resumes(page, owner, job, Path(work))
+                except Exception as error:
+                    failures.append(job.id)
+                    print(
+                        f"Ad {job.id}: incomplete export ({type(error).__name__})", flush=True
+                    )
         finally:
             browser.close()
     if failures:
